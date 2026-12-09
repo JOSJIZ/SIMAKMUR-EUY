@@ -1,0 +1,1075 @@
+(function () {
+  "use strict";
+
+  const sidebar = document.getElementById("sidebar");
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const priceModalBackdrop = document.getElementById("priceModalBackdrop");
+  const recordType = document.getElementById("recordType");
+  const form = document.getElementById("recordForm");
+  const toast = document.getElementById("toast");
+  const authScreen = document.getElementById("authScreen");
+  const authPanel = document.querySelector(".auth-panel");
+  const dashboard = document.getElementById("dashboardApp");
+  const landing = document.getElementById("landingScreen");
+  const accountStorageKey = "agrohub.accounts.v1";
+  const recordStorageKey = "agrohub.records.v1";
+  const priceStorageKey = "agrohub.prices.v1";
+  const harvestEditStorageKey = "agrohub.harvest-edits.v1";
+  const aidStorageKey = "agrohub.fertilizer-applications.v1";
+  const ktpDocuments = new Map();
+  let toastTimer;
+  let selectedRole = "petani";
+  let editingHarvestRow = null;
+  let selectedKtpFile = null;
+  let selectedKtpUrl = null;
+  let reviewingAidId = null;
+  let currentUser = null;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2800);
+  }
+
+  function getAidApplications() {
+    return readStored(aidStorageKey, []);
+  }
+
+  function statusClass(status) {
+    if (status === "Disetujui") return "good";
+    if (status === "Ditolak") return "info";
+    return "pending";
+  }
+
+  function renderAidApplications() {
+    const adminView = Boolean(currentUser && currentUser.role === "admin");
+    const farmerView = Boolean(currentUser && currentUser.role === "petani");
+    const applications = getAidApplications();
+    const adminPanel = document.getElementById("adminApplicationsPanel");
+    const farmerForm = document.getElementById("freeFertilizerForm");
+    const guestNotice = document.getElementById("fertilizerGuestNotice");
+    const myApplications = document.getElementById("myAidApplications");
+
+    adminPanel.hidden = !adminView;
+    farmerForm.hidden = !farmerView;
+    guestNotice.hidden = Boolean(currentUser);
+    myApplications.hidden = !farmerView;
+
+    if (farmerView) {
+      document.getElementById("aidName").value = currentUser.name;
+      const mine = applications.filter(function (application) { return application.email === currentUser.email; });
+      const list = document.getElementById("myAidApplicationList");
+      list.replaceChildren();
+      if (mine.length === 0) {
+        const note = document.createElement("p");
+        note.className = "empty-note";
+        note.textContent = "Belum ada permohonan. Lengkapi formulir untuk mulai mengajukan.";
+        list.appendChild(note);
+      }
+      mine.slice().reverse().forEach(function (application) {
+        const item = document.createElement("div");
+        item.className = "aid-application-item";
+        const description = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = application.fertilizer + " · " + application.quantity + " paket";
+        const info = document.createElement("small");
+        info.textContent = application.date + " · " + (application.adminNote || "Menunggu pemeriksaan admin");
+        description.append(name, info);
+        const status = document.createElement("span");
+        status.className = "status " + statusClass(application.status);
+        status.textContent = application.status;
+        item.append(description, status);
+        list.appendChild(item);
+      });
+    }
+
+    const adminRows = document.getElementById("aidAdminRows");
+    adminRows.replaceChildren();
+    const pendingCount = applications.filter(function (application) { return application.status === "Menunggu konfirmasi"; }).length;
+    document.getElementById("aidPendingCount").textContent = pendingCount + " menunggu";
+    document.getElementById("aidAdminEmpty").hidden = applications.length > 0;
+    if (!adminView) return;
+
+    applications.slice().reverse().forEach(function (application) {
+      const row = document.createElement("tr");
+      const values = [
+        application.date,
+        application.name + " · " + application.phone,
+        application.city + " · " + application.crop,
+        (application.member === "Ya" ? "Anggota" : "Non-anggota") + " · " + application.landSize + " ha",
+        application.fertilizer + " · " + application.quantity + " paket"
+      ];
+      values.forEach(function (value, index) {
+        const cell = document.createElement("td");
+        if (index === 1) {
+          const strong = document.createElement("strong");
+          strong.textContent = application.name;
+          const phone = document.createElement("small");
+          phone.textContent = application.phone;
+          cell.append(strong, phone);
+        } else {
+          cell.textContent = value;
+        }
+        row.appendChild(cell);
+      });
+      const statusCell = document.createElement("td");
+      const status = document.createElement("span");
+      status.className = "status " + statusClass(application.status);
+      status.textContent = application.status;
+      statusCell.appendChild(status);
+      row.appendChild(statusCell);
+      const actionCell = document.createElement("td");
+      const reviewButton = document.createElement("button");
+      reviewButton.type = "button";
+      reviewButton.className = "aid-review-button";
+      reviewButton.dataset.reviewAid = application.id;
+      reviewButton.textContent = "Tinjau";
+      actionCell.appendChild(reviewButton);
+      row.appendChild(actionCell);
+      adminRows.appendChild(row);
+    });
+  }
+
+  function openAidReview(applicationId) {
+    if (!canManage()) return;
+    const application = getAidApplications().find(function (item) { return item.id === applicationId; });
+    if (!application) {
+      showToast("Data permohonan tidak ditemukan.");
+      return;
+    }
+    reviewingAidId = applicationId;
+    document.getElementById("aidReviewSubtitle").textContent = application.id + " · " + application.date;
+    document.getElementById("aidAdminNote").value = application.adminNote || "";
+    document.getElementById("aidReviewError").textContent = "";
+    const details = document.getElementById("aidReviewDetails");
+    details.replaceChildren();
+    [
+      ["Nama", application.name],
+      ["Email", application.email],
+      ["Telepon", application.phone],
+      ["Kota / kabupaten", application.city],
+      ["Komoditas", application.crop],
+      ["Luas lahan", application.landSize + " ha · " + application.landStatus],
+      ["Anggota kelompok", application.member],
+      ["Aktif bertani", application.active],
+      ["Bantuan musim ini", application.previousAid],
+      ["Pupuk diminta", application.fertilizer + " · " + application.quantity + " paket"],
+      ["Alasan", application.reason]
+    ].forEach(function (pair) {
+      const entry = document.createElement("div");
+      const label = document.createElement("span");
+      label.textContent = pair[0];
+      const value = document.createElement("strong");
+      value.textContent = pair[1];
+      entry.append(label, value);
+      details.appendChild(entry);
+    });
+    const image = document.getElementById("aidReviewImage");
+    const preview = document.getElementById("aidKtpPreview");
+    const imageUrl = ktpDocuments.get(applicationId);
+    preview.classList.toggle("has-image", Boolean(imageUrl));
+    if (imageUrl) image.src = imageUrl;
+    else image.removeAttribute("src");
+    document.getElementById("approveAidButton").disabled = application.status !== "Menunggu konfirmasi" || !imageUrl;
+    document.getElementById("rejectAidButton").disabled = application.status !== "Menunggu konfirmasi";
+    document.getElementById("aidReviewBackdrop").classList.add("open");
+  }
+
+  function closeAidReview() {
+    document.getElementById("aidReviewBackdrop").classList.remove("open");
+    document.getElementById("aidReviewImage").removeAttribute("src");
+    reviewingAidId = null;
+  }
+
+  function decideAidApplication(status) {
+    if (!canManage()) return;
+    const error = document.getElementById("aidReviewError");
+    const applications = getAidApplications();
+    const application = applications.find(function (item) { return item.id === reviewingAidId; });
+    if (!application || application.status !== "Menunggu konfirmasi") {
+      error.textContent = "Permohonan ini sudah diproses atau tidak ditemukan.";
+      return;
+    }
+    if (status === "Disetujui" && !ktpDocuments.has(application.id)) {
+      error.textContent = "Foto KTP tidak tersedia di sesi ini. Persetujuan tidak dapat dilakukan.";
+      return;
+    }
+    application.status = status;
+    application.adminNote = document.getElementById("aidAdminNote").value.trim();
+    application.reviewedAt = new Date().toISOString();
+    writeStored(aidStorageKey, applications);
+    closeAidReview();
+    const documentUrl = ktpDocuments.get(application.id);
+    if (documentUrl) URL.revokeObjectURL(documentUrl);
+    ktpDocuments.delete(application.id);
+    renderAidApplications();
+    renderDatabase();
+    showToast("Permohonan " + status.toLocaleLowerCase("id") + ".");
+  }
+
+  function readStored(key, fallback) {
+    const stored = localStorage.getItem(key);
+    return stored === null ? fallback : JSON.parse(stored);
+  }
+
+  function writeStored(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function setAuthMode(mode) {
+    const isRegistering = mode === "register";
+    authPanel.classList.toggle("registering", isRegistering);
+    document.getElementById("registrationForm").hidden = !isRegistering;
+    document.getElementById("authEyebrow").textContent = isRegistering ? "GABUNG BERSAMA KAMI" : "SELAMAT DATANG KEMBALI";
+    document.getElementById("authTitle").textContent = isRegistering ? "Mulai perjalanan tani Anda" : "Masuk ke AGROHUB";
+    document.getElementById("authSubtitle").textContent = isRegistering ? "Daftar menjadi bagian dari komunitas petani." : "Pilih akun dan lanjutkan aktivitas pertanian Anda.";
+    document.getElementById("registrationError").textContent = "";
+    document.getElementById("loginError").textContent = "";
+  }
+
+  function openAuth(mode) {
+    setAuthMode(mode || "login");
+    authScreen.classList.add("open");
+    authScreen.setAttribute("aria-hidden", "false");
+    if (mode === "register") {
+      document.getElementById("regName").focus();
+    } else {
+      document.getElementById("loginEmail").focus();
+    }
+  }
+
+  function closeAuth() {
+    authScreen.classList.remove("open");
+    authScreen.setAttribute("aria-hidden", "true");
+  }
+
+  function enterApp() {
+    landing.hidden = true;
+    dashboard.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function setRole(role, name, email) {
+    currentUser = { role: role, name: name, email: email || "" };
+    document.body.classList.toggle("is-admin", role === "admin");
+    document.body.classList.toggle("is-farmer", role === "petani");
+    document.getElementById("profileName").textContent = name;
+    document.getElementById("profileAvatar").textContent = name.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
+    document.getElementById("profileRole").textContent = role === "admin" ? "Administrator" : "Anggota Petani";
+    document.getElementById("openLoginFromApp").hidden = true;
+    document.getElementById("logoutButton").hidden = false;
+    document.getElementById("addRecordButton").hidden = role !== "admin";
+    document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = role !== "admin"; });
+    enterApp();
+    closeAuth();
+    renderRecords();
+    renderAidApplications();
+    showToast(role === "admin" ? "Selamat datang, Admin. Fitur pengelolaan aktif." : "Selamat datang di AGROHUB, " + name + ".");
+  }
+
+  function setGuest() {
+    currentUser = null;
+    document.body.classList.remove("is-admin");
+    document.body.classList.remove("is-farmer");
+    document.getElementById("openLoginFromApp").hidden = false;
+    document.getElementById("logoutButton").hidden = true;
+    document.getElementById("addRecordButton").hidden = true;
+    document.getElementById("profileName").textContent = "Pengunjung";
+    document.getElementById("profileAvatar").textContent = "P";
+    document.getElementById("profileRole").textContent = "Mode lihat saja";
+    document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = true; });
+    renderDatabase();
+    renderAidApplications();
+  }
+
+  function canManage() {
+    if (!currentUser || currentUser.role !== "admin") {
+      showToast("Fitur pengelolaan hanya tersedia untuk Admin.");
+      return false;
+    }
+    return true;
+  }
+
+  function formatDate(date) {
+    return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function setFormLabels() {
+    const labels = {
+      panen: ["Nama anggota", "Komoditas", "Jumlah"],
+      penjualan: ["Nama pembeli", "Produk / komoditas", "Nilai / jumlah"],
+      distribusi: ["Nama anggota", "Produk saprotan", "Jumlah"],
+      anggota: ["Nama anggota", "Wilayah", "Komoditas utama"]
+    };
+    const current = labels[recordType.value];
+    document.getElementById("nameLabel").textContent = current[0];
+    document.getElementById("detailLabel").textContent = current[1];
+    document.getElementById("amountLabel").textContent = current[2];
+  }
+
+  function appendCell(row, value, options) {
+    const cell = document.createElement("td");
+    if (options && options.strong) {
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      cell.appendChild(strong);
+    } else if (options && options.status) {
+      const status = document.createElement("span");
+      status.className = "status " + options.status;
+      status.textContent = value;
+      cell.appendChild(status);
+    } else {
+      cell.textContent = value;
+    }
+    row.appendChild(cell);
+  }
+
+  function appendHarvestEditAction(row) {
+    const cell = document.createElement("td");
+    cell.className = "admin-only";
+    cell.hidden = !currentUser || currentUser.role !== "admin";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "row-edit-button";
+    button.dataset.editHarvest = "";
+    button.textContent = "Ubah";
+    cell.appendChild(button);
+    row.appendChild(cell);
+  }
+
+  function makeRecordRow(record) {
+    const row = document.createElement("tr");
+    row.dataset.recordId = record.id;
+    if (record.type === "panen") {
+      [record.date, record.name, record.detail, record.amount, "Belum dinilai", "Tercatat"].forEach(function (value, index) {
+        appendCell(row, value, index === 5 ? { status: "good" } : index === 1 ? { strong: true } : null);
+      });
+      appendHarvestEditAction(row);
+    } else if (record.type === "penjualan") {
+      [record.id, record.date, record.name, record.detail, record.amount, "Menunggu"].forEach(function (value, index) {
+        appendCell(row, value, index === 0 || index === 2 ? { strong: true } : index === 5 ? { status: "pending" } : null);
+      });
+    } else if (record.type === "distribusi") {
+      [record.date, record.name, record.detail, record.amount, "Menunggu"].forEach(function (value, index) {
+        appendCell(row, value, index === 1 ? { strong: true } : index === 4 ? { status: "pending" } : null);
+      });
+    } else if (record.type === "anggota") {
+      [record.name, record.id, record.city, record.detail, "Aktif"].forEach(function (value, index) {
+        appendCell(row, value, index === 0 || index === 1 ? { strong: true } : index === 4 ? { status: "good" } : null);
+      });
+    }
+    return row;
+  }
+
+  function renderRecords() {
+    const records = readStored(recordStorageKey, []);
+    records.forEach(function (record) {
+      if (document.querySelector('[data-record-id="' + record.id + '"]')) return;
+      const sectionId = record.type === "distribusi" ? "distribusi" : record.type;
+      const table = document.querySelector("#" + sectionId + " tbody");
+      if (table) table.prepend(makeRecordRow(record));
+    });
+
+    const edits = readStored(harvestEditStorageKey, {});
+    document.querySelectorAll("#panen tbody tr[data-seed-harvest]").forEach(function (row) {
+      const values = edits[row.dataset.seedHarvest];
+      if (!values) return;
+      [1, 2, 3].forEach(function (cellIndex, valueIndex) {
+        row.cells[cellIndex].textContent = values[valueIndex];
+      });
+    });
+    applyPrices();
+    renderDatabase();
+  }
+
+  function readDatabaseSources() {
+    const data = [];
+    document.querySelectorAll("#anggota tbody tr").forEach(function (row) {
+      const name = row.cells[0].querySelector("strong");
+      data.push({
+        date: "Keanggotaan aktif",
+        type: "anggota",
+        typeLabel: "Anggota",
+        name: name ? name.textContent.trim() : row.cells[0].textContent.trim(),
+        detail: row.cells[2].textContent.trim() + " · " + row.cells[3].textContent.trim(),
+        amount: row.cells[1].textContent.trim(),
+        status: row.cells[4].textContent.trim()
+      });
+    });
+    document.querySelectorAll("#harga .price-card").forEach(function (card) {
+      data.push({
+        date: "Harga hari ini",
+        type: "harga",
+        typeLabel: "Harga",
+        name: card.querySelector(".price-title strong").textContent.trim(),
+        detail: "Harga acuan pasar per kilogram",
+        amount: card.querySelector(".price-value").textContent.trim(),
+        status: "Aktif"
+      });
+    });
+    document.querySelectorAll("#panen tbody tr").forEach(function (row) {
+      data.push({ date: row.cells[0].textContent.trim(), type: "panen", typeLabel: "Hasil panen", name: row.cells[1].textContent.trim(), detail: row.cells[2].textContent.trim(), amount: row.cells[3].textContent.trim(), status: row.cells[5].textContent.trim() });
+    });
+    document.querySelectorAll("#penjualan tbody tr").forEach(function (row) {
+      data.push({ date: row.cells[1].textContent.trim(), type: "penjualan", typeLabel: "Penjualan", name: row.cells[2].textContent.trim(), detail: row.cells[3].textContent.trim(), amount: row.cells[4].textContent.trim(), status: row.cells[5].textContent.trim() });
+    });
+    document.querySelectorAll("#distribusi tbody tr").forEach(function (row) {
+      data.push({ date: row.cells[0].textContent.trim(), type: "distribusi", typeLabel: "Distribusi", name: row.cells[1].textContent.trim(), detail: row.cells[2].textContent.trim(), amount: row.cells[3].textContent.trim(), status: row.cells[4].textContent.trim() });
+    });
+    document.querySelectorAll("#distribusi .supply-tile").forEach(function (tile) {
+      data.push({
+        date: "Stok tersedia",
+        type: "stok",
+        typeLabel: "Stok saprotan",
+        name: tile.querySelector(".supply-copy strong").textContent.trim(),
+        detail: tile.querySelector(".supply-copy p").textContent.trim(),
+        amount: tile.querySelector(".stock-row strong").textContent.trim(),
+        status: "Tersedia"
+      });
+    });
+    getAidApplications().forEach(function (application) {
+      data.push({
+        date: application.date,
+        type: "bantuan",
+        typeLabel: "Bantuan pupuk",
+        name: application.name,
+        detail: application.city + " · " + application.crop + " · " + application.fertilizer,
+        amount: application.quantity + " paket",
+        status: application.status
+      });
+    });
+    return data;
+  }
+
+  function parseHarvestKilograms(value) {
+    const text = String(value).trim().toLowerCase();
+    if (!/\bkg\b|\bton\b|\btonase\b/.test(text)) return null;
+    const match = text.match(/[\d.,]+/);
+    if (!match) return null;
+    let numberText = match[0];
+    if (numberText.indexOf(",") !== -1) {
+      numberText = numberText.replace(/\./g, "").replace(",", ".");
+    } else if (/\.\d{3}$/.test(numberText)) {
+      numberText = numberText.replace(/\./g, "");
+    }
+    const amount = Number(numberText);
+    if (!Number.isFinite(amount)) return null;
+    return /\bton\b|\btonase\b/.test(text) ? amount * 1000 : amount;
+  }
+
+  function formatChartValue(value) {
+    if (value >= 1000) return (value / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " t";
+    return Math.round(value).toLocaleString("id-ID") + " kg";
+  }
+
+  function renderDatabaseCharts(data) {
+    const harvestEntries = Array.from(document.querySelectorAll("#panen tbody tr"))
+      .slice(0, 7)
+      .map(function (row) {
+        return {
+          crop: row.cells[2].textContent.trim(),
+          kilograms: parseHarvestKilograms(row.cells[3].textContent)
+        };
+      })
+      .filter(function (entry) { return entry.kilograms !== null; });
+    const harvestLine = document.getElementById("dbHarvestLine");
+    const harvestArea = document.getElementById("dbHarvestArea");
+    const harvestLabels = document.getElementById("dbHarvestLabels");
+    const harvestEmpty = document.getElementById("dbHarvestEmpty");
+    harvestLabels.replaceChildren();
+    if (harvestEntries.length === 0) {
+      harvestLine.setAttribute("d", "");
+      harvestArea.setAttribute("d", "");
+      harvestEmpty.hidden = false;
+      ["dbAxisTop", "dbAxisHigh", "dbAxisLow"].forEach(function (id) {
+        document.getElementById(id).textContent = "0 kg";
+      });
+    } else {
+      harvestEmpty.hidden = true;
+      const maximum = Math.max.apply(null, harvestEntries.map(function (entry) { return entry.kilograms; }));
+      const scale = maximum > 0 ? maximum * 1.15 : 1;
+      document.getElementById("dbAxisTop").textContent = formatChartValue(scale);
+      document.getElementById("dbAxisHigh").textContent = formatChartValue(scale * 0.66);
+      document.getElementById("dbAxisLow").textContent = formatChartValue(scale * 0.33);
+      const points = harvestEntries.map(function (entry, index) {
+        const x = harvestEntries.length === 1 ? 210 : 5 + (410 * index / (harvestEntries.length - 1));
+        const y = 130 - (entry.kilograms / scale * 105);
+        const label = document.createElement("span");
+        label.textContent = entry.crop.length > 9 ? entry.crop.slice(0, 8) + "…" : entry.crop;
+        label.title = entry.crop + " · " + formatChartValue(entry.kilograms);
+        harvestLabels.appendChild(label);
+        return { x: x, y: y };
+      });
+      const linePath = points.map(function (point, index) {
+        return (index === 0 ? "M " : "L ") + point.x.toFixed(1) + " " + point.y.toFixed(1);
+      }).join(" ");
+      harvestLine.setAttribute("d", linePath);
+      harvestArea.setAttribute("d", linePath + " L " + points[points.length - 1].x.toFixed(1) + " 140 L " + points[0].x.toFixed(1) + " 140 Z");
+    }
+
+    const categories = [
+      ["anggota", "Anggota"],
+      ["harga", "Harga"],
+      ["panen", "Panen"],
+      ["penjualan", "Jual"],
+      ["distribusi", "Distribusi"],
+      ["stok", "Stok"],
+      ["bantuan", "Bantuan"]
+    ].map(function (category) {
+      return {
+        key: category[0],
+        label: category[1],
+        count: data.filter(function (item) { return item.type === category[0]; }).length
+      };
+    });
+    const chart = document.getElementById("databaseCategoryChart");
+    chart.replaceChildren();
+    const highestCount = Math.max.apply(null, categories.map(function (category) { return category.count; }));
+    document.getElementById("databaseCategoryEmpty").hidden = highestCount > 0;
+    categories.forEach(function (category) {
+      const group = document.createElement("div");
+      group.className = "database-bar-group";
+      const pair = document.createElement("div");
+      pair.className = "bar-pair";
+      const bar = document.createElement("i");
+      bar.className = "database-count-bar";
+      bar.style.height = highestCount === 0 ? "0%" : Math.max(4, category.count / highestCount * 100) + "%";
+      bar.title = category.count + " data " + category.label.toLowerCase();
+      const count = document.createElement("small");
+      count.className = "database-bar-count";
+      count.textContent = String(category.count);
+      pair.append(bar, count);
+      const label = document.createElement("span");
+      label.textContent = category.label;
+      group.append(pair, label);
+      chart.appendChild(group);
+    });
+  }
+
+  function applyDatabaseFilters() {
+    const query = document.getElementById("databaseSearch").value.trim().toLocaleLowerCase("id");
+    const filter = document.getElementById("databaseFilter").value;
+    let visibleCount = 0;
+    document.querySelectorAll("#databaseRows tr").forEach(function (row) {
+      const matchesType = filter === "semua" || row.dataset.type === filter;
+      const matchesQuery = query === "" || row.textContent.toLocaleLowerCase("id").includes(query);
+      row.hidden = !(matchesType && matchesQuery);
+      if (!row.hidden) visibleCount += 1;
+    });
+    document.getElementById("databaseEmpty").hidden = visibleCount > 0;
+    document.getElementById("databaseResultCount").textContent = visibleCount + " dari " + document.querySelectorAll("#databaseRows tr").length + " data ditampilkan.";
+  }
+
+  function renderDatabase() {
+    const body = document.getElementById("databaseRows");
+    const allowed = Boolean(currentUser && currentUser.role === "admin");
+    document.getElementById("database").hidden = !allowed;
+    document.getElementById("databaseNavLink").hidden = !allowed;
+    if (!allowed) {
+      body.replaceChildren();
+      document.getElementById("databaseResultCount").textContent = "Database hanya tersedia untuk Admin.";
+      document.getElementById("databaseEmpty").hidden = true;
+      return;
+    }
+    const data = readDatabaseSources();
+    body.replaceChildren();
+    data.forEach(function (item) {
+      const row = document.createElement("tr");
+      row.dataset.type = item.type;
+      [item.date, item.typeLabel, item.name, item.detail, item.amount, item.status].forEach(function (value, index) {
+        const cell = document.createElement("td");
+        if (index === 1) {
+          const label = document.createElement("span");
+          label.className = "database-type-pill";
+          label.textContent = value;
+          cell.appendChild(label);
+        } else if (index === 2) {
+          const strong = document.createElement("strong");
+          strong.textContent = value;
+          cell.appendChild(strong);
+        } else {
+          cell.textContent = value;
+        }
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+
+    document.getElementById("dbMemberCount").textContent = document.querySelectorAll("#anggota tbody tr").length.toLocaleString("id-ID");
+    document.getElementById("dbHarvestCount").textContent = document.querySelectorAll("#panen tbody tr").length.toLocaleString("id-ID");
+    document.getElementById("dbSalesCount").textContent = document.querySelectorAll("#penjualan tbody tr").length.toLocaleString("id-ID");
+    document.getElementById("dbDistributionCount").textContent = document.querySelectorAll("#distribusi tbody tr").length.toLocaleString("id-ID");
+    document.getElementById("dbAidCount").textContent = getAidApplications().length.toLocaleString("id-ID");
+    renderDatabaseCharts(data);
+    applyDatabaseFilters();
+  }
+
+  function addRecord(type, values) {
+    if (!canManage()) return;
+    const records = readStored(recordStorageKey, []);
+    const record = {
+      id: type === "penjualan" ? "TRX-" + Date.now().toString().slice(-6) : "AGR-" + Date.now().toString().slice(-6),
+      type: type,
+      date: formatDate(new Date()),
+      name: values[0],
+      detail: values[1],
+      amount: values[2],
+      city: values[1]
+    };
+    records.push(record);
+    writeStored(recordStorageKey, records);
+    renderRecords();
+    showToast("Data berhasil ditambahkan.");
+  }
+
+  function startEditHarvest(button) {
+    if (!canManage()) return;
+    editingHarvestRow = button.closest("tr");
+    recordType.value = "panen";
+    setFormLabels();
+    document.getElementById("recordName").value = editingHarvestRow.cells[1].textContent.trim();
+    document.getElementById("recordDetail").value = editingHarvestRow.cells[2].textContent.trim();
+    document.getElementById("recordAmount").value = editingHarvestRow.cells[3].textContent.trim();
+    modalBackdrop.classList.add("open");
+    document.getElementById("modalTitle").textContent = "Ubah catatan panen";
+    document.querySelector("#recordForm .modal-head p").textContent = "Perbarui data panen yang dipilih.";
+    document.querySelector("#recordForm [type='submit']").lastChild.textContent = "Simpan perubahan";
+    document.getElementById("recordName").focus();
+  }
+
+  function stopEditHarvest() {
+    editingHarvestRow = null;
+    document.getElementById("modalTitle").textContent = "Tambah data";
+    document.querySelector("#recordForm .modal-head p").textContent = "Data akan ditambahkan ke tabel pada halaman ini.";
+    document.querySelector("#recordForm [type='submit']").lastChild.textContent = "Simpan data";
+  }
+
+  function saveHarvestEdit(values) {
+    [1, 2, 3].forEach(function (cellIndex, valueIndex) {
+      editingHarvestRow.cells[cellIndex].textContent = values[valueIndex];
+    });
+    if (editingHarvestRow.dataset.seedHarvest) {
+      const edits = readStored(harvestEditStorageKey, {});
+      edits[editingHarvestRow.dataset.seedHarvest] = values;
+      writeStored(harvestEditStorageKey, edits);
+    } else {
+      const records = readStored(recordStorageKey, []);
+      const record = records.find(function (item) { return item.id === editingHarvestRow.dataset.recordId; });
+      if (record) {
+        record.name = values[0];
+        record.detail = values[1];
+        record.amount = values[2];
+        writeStored(recordStorageKey, records);
+      }
+    }
+    stopEditHarvest();
+    renderDatabase();
+    showToast("Catatan panen berhasil diperbarui.");
+  }
+
+  function openRecordModal(type) {
+    if (!canManage()) return;
+    stopEditHarvest();
+    form.reset();
+    if (type) recordType.value = type;
+    setFormLabels();
+    modalBackdrop.classList.add("open");
+    document.getElementById("recordName").focus();
+  }
+
+  function currency(value) {
+    return "Rp " + Number(value).toLocaleString("id-ID");
+  }
+
+  function applyPrices() {
+    const prices = readStored(priceStorageKey, {});
+    document.querySelectorAll(".price-card[data-crop]").forEach(function (card) {
+      const value = prices[card.dataset.crop];
+      if (value) card.querySelector(".price-value").textContent = currency(value);
+    });
+  }
+
+  function toHex(bytes) {
+    return Array.from(bytes).map(function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function fromHex(value) {
+    return new Uint8Array(value.match(/.{2}/g).map(function (byte) { return parseInt(byte, 16); }));
+  }
+
+  async function hashPassword(password, salt) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("Peramban ini tidak mendukung perlindungan kata sandi. Buka melalui localhost/HTTPS.");
+    }
+    const actualSalt = salt ? fromHex(salt) : window.crypto.getRandomValues(new Uint8Array(16));
+    const key = await window.crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const digest = await window.crypto.subtle.deriveBits({ name: "PBKDF2", salt: actualSalt, iterations: 120000, hash: "SHA-256" }, key, 256);
+    return { hash: toHex(new Uint8Array(digest)), salt: toHex(actualSalt) };
+  }
+
+  function showRegistration() {
+    setAuthMode("register");
+    document.getElementById("regName").focus();
+  }
+
+  function resetAidUploadPreview(revokeUrl) {
+    if (revokeUrl && selectedKtpUrl) URL.revokeObjectURL(selectedKtpUrl);
+    selectedKtpFile = null;
+    selectedKtpUrl = null;
+    document.getElementById("aidKtp").value = "";
+    document.getElementById("aidUploadImage").removeAttribute("src");
+    document.getElementById("aidUploadPreview").hidden = true;
+  }
+
+  function submitFertilizerApplication(event) {
+    event.preventDefault();
+    const error = document.getElementById("aidError");
+    error.textContent = "";
+    if (!currentUser || currentUser.role !== "petani") {
+      error.textContent = "Masuk sebagai petani untuk mengirim permohonan.";
+      return;
+    }
+    if (!selectedKtpFile || !selectedKtpUrl) {
+      error.textContent = "Foto KTP wajib dipilih untuk mengajukan bantuan.";
+      return;
+    }
+    const formData = new FormData(event.currentTarget);
+    const application = {
+      id: "BANTUAN-" + Date.now().toString(36).toUpperCase(),
+      date: formatDate(new Date()),
+      email: currentUser.email,
+      name: String(formData.get("name")).trim(),
+      city: String(formData.get("city")).trim(),
+      phone: String(formData.get("phone")).trim(),
+      crop: String(formData.get("crop")).trim(),
+      landSize: String(formData.get("landSize")).trim(),
+      landStatus: String(formData.get("landStatus")),
+      member: String(formData.get("member")),
+      active: String(formData.get("active")),
+      previousAid: String(formData.get("previousAid")),
+      fertilizer: String(formData.get("fertilizer")),
+      quantity: String(formData.get("quantity")),
+      reason: String(formData.get("reason")).trim(),
+      status: "Menunggu konfirmasi",
+      adminNote: ""
+    };
+    try {
+      const applications = getAidApplications();
+      applications.push(application);
+      writeStored(aidStorageKey, applications);
+    } catch (problem) {
+      error.textContent = "Permohonan tidak dapat disimpan: " + problem.message;
+      return;
+    }
+    ktpDocuments.set(application.id, selectedKtpUrl);
+    selectedKtpFile = null;
+    selectedKtpUrl = null;
+    document.getElementById("freeFertilizerForm").reset();
+    document.getElementById("aidName").value = currentUser.name;
+    document.getElementById("aidError").textContent = "";
+    document.getElementById("aidUploadImage").removeAttribute("src");
+    document.getElementById("aidUploadPreview").hidden = true;
+    renderAidApplications();
+    showToast("Permohonan terkirim dan menunggu konfirmasi admin.");
+  }
+
+  document.querySelectorAll("[data-start]").forEach(function (button) {
+    button.addEventListener("click", enterApp);
+  });
+  document.querySelectorAll("[data-open-auth]").forEach(function (button) {
+    button.addEventListener("click", function () { openAuth(button.dataset.openAuth); });
+  });
+  document.getElementById("openLoginFromApp").addEventListener("click", function () { openAuth("login"); });
+  document.getElementById("closeAuth").addEventListener("click", closeAuth);
+  document.getElementById("showRegistration").addEventListener("click", showRegistration);
+  document.getElementById("backToLogin").addEventListener("click", function () { setAuthMode("login"); });
+  document.querySelectorAll(".auth-tab").forEach(function (button) {
+    button.addEventListener("click", function () {
+      selectedRole = button.dataset.role;
+      document.querySelectorAll(".auth-tab").forEach(function (tab) { tab.classList.toggle("active", tab === button); });
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("authSubtitle").textContent = selectedRole === "admin" ? "Masuk untuk mengelola operasional koperasi." : "Masuk untuk melihat informasi pertanian Anda.";
+    });
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPassword").value;
+    const error = document.getElementById("loginError");
+    error.textContent = "";
+    if (selectedRole === "admin") {
+      if (email === "admin@agrohub.id" && password === "admin123") {
+        sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "admin", name: "Admin AGROHUB", email: email }));
+        setRole("admin", "Admin AGROHUB", email);
+      } else {
+        error.textContent = "Email atau kata sandi admin tidak sesuai.";
+      }
+      return;
+    }
+    const accounts = readStored(accountStorageKey, []);
+    const account = accounts.find(function (item) { return item.email === email; });
+    if (!account) {
+      error.textContent = "Akun petani belum ditemukan. Silakan daftar terlebih dahulu.";
+      return;
+    }
+    try {
+      const passwordCheck = await hashPassword(password, account.passwordSalt);
+      if (passwordCheck.hash !== account.passwordHash) {
+        error.textContent = "Email atau kata sandi tidak sesuai.";
+        return;
+      }
+      sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "petani", name: account.name, email: account.email }));
+      setRole("petani", account.name, account.email);
+    } catch (problem) {
+      error.textContent = problem.message;
+    }
+  });
+
+  document.getElementById("registrationForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const values = {
+      name: String(formData.get("name")).trim(),
+      city: String(formData.get("city")).trim(),
+      nik: String(formData.get("nik")).trim(),
+      kk: String(formData.get("kk")).trim(),
+      phone: String(formData.get("phone")).trim(),
+      email: String(formData.get("email")).trim().toLowerCase(),
+      password: String(formData.get("password"))
+    };
+    const error = document.getElementById("registrationError");
+    error.textContent = "";
+    if (!/^\d{16}$/.test(values.nik) || !/^\d{16}$/.test(values.kk)) {
+      error.textContent = "NIK dan nomor KK harus masing-masing terdiri dari 16 angka.";
+      return;
+    }
+    try {
+      const accounts = readStored(accountStorageKey, []);
+      if (accounts.some(function (account) { return account.email === values.email; })) {
+        error.textContent = "Email ini sudah terdaftar. Silakan masuk.";
+        return;
+      }
+      const passwordCredentials = await hashPassword(values.password);
+      accounts.push({ name: values.name, city: values.city, phone: values.phone, email: values.email, passwordHash: passwordCredentials.hash, passwordSalt: passwordCredentials.salt });
+      writeStored(accountStorageKey, accounts);
+      document.getElementById("registrationForm").reset();
+      sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "petani", name: values.name, email: values.email }));
+      setRole("petani", values.name, values.email);
+    } catch (problem) {
+      error.textContent = "Pendaftaran gagal disimpan: " + problem.message;
+    }
+  });
+
+  document.getElementById("aidKtp").addEventListener("change", function (event) {
+    const file = event.target.files && event.target.files[0];
+    document.getElementById("aidError").textContent = "";
+    if (selectedKtpUrl) URL.revokeObjectURL(selectedKtpUrl);
+    selectedKtpFile = null;
+    selectedKtpUrl = null;
+    document.getElementById("aidUploadPreview").hidden = true;
+    document.getElementById("aidUploadImage").removeAttribute("src");
+    if (!file) return;
+    if (file.type !== "image/jpeg" && file.type !== "image/png") {
+      document.getElementById("aidError").textContent = "Format foto harus JPG atau PNG.";
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      document.getElementById("aidError").textContent = "Ukuran foto maksimal 5 MB.";
+      event.target.value = "";
+      return;
+    }
+    selectedKtpFile = file;
+    selectedKtpUrl = URL.createObjectURL(file);
+    document.getElementById("aidUploadImage").src = selectedKtpUrl;
+    document.getElementById("aidUploadPreview").hidden = false;
+  });
+  document.getElementById("freeFertilizerForm").addEventListener("submit", submitFertilizerApplication);
+  document.getElementById("aidAdminRows").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-review-aid]");
+    if (button) openAidReview(button.dataset.reviewAid);
+  });
+  document.getElementById("approveAidButton").addEventListener("click", function () { decideAidApplication("Disetujui"); });
+  document.getElementById("rejectAidButton").addEventListener("click", function () { decideAidApplication("Ditolak"); });
+  document.getElementById("closeAidReview").addEventListener("click", closeAidReview);
+  document.getElementById("aidReviewBackdrop").addEventListener("click", function (event) {
+    if (event.target === event.currentTarget) closeAidReview();
+  });
+
+  document.getElementById("logoutButton").addEventListener("click", function () {
+    sessionStorage.removeItem("agrohub.session.v1");
+    resetAidUploadPreview(true);
+    setGuest();
+    closeAuth();
+    closeAidReview();
+    showToast("Anda telah keluar.");
+  });
+
+  document.querySelectorAll(".nav-link").forEach(function (link) {
+    link.addEventListener("click", function () {
+      document.querySelectorAll(".nav-link").forEach(function (item) { item.classList.remove("active"); });
+      link.classList.add("active");
+      sidebar.classList.remove("open");
+    });
+  });
+  document.querySelectorAll("[data-toast]").forEach(function (button) {
+    button.addEventListener("click", function () { showToast(button.dataset.toast); });
+  });
+  document.getElementById("notificationButton").addEventListener("click", function () {
+    showToast("Anda tidak memiliki notifikasi baru.");
+  });
+
+  document.getElementById("addRecordButton").addEventListener("click", function () {
+    openRecordModal();
+  });
+  document.getElementById("databaseAddButton").addEventListener("click", function () {
+    openRecordModal(document.getElementById("databaseRecordType").value);
+  });
+  document.querySelectorAll("[data-open-modal]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      openRecordModal(button.dataset.openModal);
+    });
+  });
+  document.getElementById("panen").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-edit-harvest]");
+    if (button) startEditHarvest(button);
+  });
+  document.getElementById("editPricesButton").addEventListener("click", function () {
+    if (!canManage()) return;
+    const crop = document.getElementById("priceCrop").value;
+    const storedPrices = readStored(priceStorageKey, {});
+    const card = document.querySelector('.price-card[data-crop="' + crop + '"]');
+    const displayed = storedPrices[crop] || Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
+    document.getElementById("priceAmount").value = displayed;
+    priceModalBackdrop.classList.add("open");
+  });
+  document.getElementById("priceCrop").addEventListener("change", function (event) {
+    const prices = readStored(priceStorageKey, {});
+    const card = document.querySelector('.price-card[data-crop="' + event.target.value + '"]');
+    document.getElementById("priceAmount").value = prices[event.target.value] || Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
+  });
+  document.getElementById("priceForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!canManage()) return;
+    const prices = readStored(priceStorageKey, {});
+    prices[document.getElementById("priceCrop").value] = Number(document.getElementById("priceAmount").value);
+    writeStored(priceStorageKey, prices);
+    applyPrices();
+    renderDatabase();
+    priceModalBackdrop.classList.remove("open");
+    showToast("Harga komoditas berhasil diperbarui.");
+  });
+
+  recordType.addEventListener("change", setFormLabels);
+  document.getElementById("closeModal").addEventListener("click", function () { modalBackdrop.classList.remove("open"); stopEditHarvest(); });
+  document.getElementById("cancelModal").addEventListener("click", function () { modalBackdrop.classList.remove("open"); stopEditHarvest(); });
+  document.getElementById("closePriceModal").addEventListener("click", function () { priceModalBackdrop.classList.remove("open"); });
+  document.getElementById("cancelPriceModal").addEventListener("click", function () { priceModalBackdrop.classList.remove("open"); });
+  [modalBackdrop, priceModalBackdrop].forEach(function (backdrop) {
+    backdrop.addEventListener("click", function (event) {
+      if (event.target === backdrop) backdrop.classList.remove("open");
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeAuth();
+      modalBackdrop.classList.remove("open");
+      priceModalBackdrop.classList.remove("open");
+      stopEditHarvest();
+      closeAidReview();
+    }
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!canManage()) return;
+    const values = [
+      document.getElementById("recordName").value.trim(),
+      document.getElementById("recordDetail").value.trim(),
+      document.getElementById("recordAmount").value.trim()
+    ];
+    if (values.some(function (value) { return !value; })) return;
+    if ((editingHarvestRow || recordType.value === "panen") && parseHarvestKilograms(values[2]) === null) {
+      showToast("Jumlah panen harus memakai satuan kg atau ton, misalnya 250 kg.");
+      return;
+    }
+    if (editingHarvestRow) {
+      saveHarvestEdit(values);
+    } else {
+      addRecord(recordType.value, values);
+    }
+    form.reset();
+    setFormLabels();
+    modalBackdrop.classList.remove("open");
+  });
+
+  document.getElementById("globalSearch").addEventListener("input", function (event) {
+    const query = event.target.value.trim().toLocaleLowerCase("id");
+    document.querySelectorAll("[data-searchable] tbody tr, [data-searchable] > article").forEach(function (item) {
+      item.hidden = query !== "" && !item.textContent.toLocaleLowerCase("id").includes(query);
+    });
+    document.getElementById("databaseSearch").addEventListener("input", applyDatabaseFilters);
+    document.getElementById("databaseFilter").addEventListener("change", applyDatabaseFilters);
+
+    document.getElementById("downloadDatabase").addEventListener("click", function () {
+      if (!canManage()) return;
+      const rows = Array.from(document.querySelectorAll("#databaseRows tr")).filter(function (row) { return !row.hidden; });
+      const csvRows = [["Tanggal", "Jenis data", "Nama / komoditas", "Rincian", "Jumlah / nilai", "Status"]];
+      rows.forEach(function (row) {
+        csvRows.push(Array.from(row.cells).map(function (cell) { return cell.textContent.trim(); }));
+      });
+      const csv = csvRows.map(function (row) {
+        return row.map(function (cell) { return '"' + cell.replace(/"/g, '""') + '"'; }).join(",");
+      }).join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "database-agrorhub.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast(rows.length + " baris data diekspor.");
+    });
+  });
+
+  document.getElementById("downloadReport").addEventListener("click", function () {
+    const csv = [
+      ["Laporan AGROHUB - Juni 2025"],
+      ["Total penjualan", "Rp 86.450.000"],
+      ["Pembayaran ke anggota", "Rp 68.720.000"],
+      ["Biaya operasional", "Rp 8.250.000"],
+      ["Sisa hasil usaha sementara", "Rp 9.480.000"],
+      ["Volume panen terserap", "18.640 kg"],
+      ["Anggota aktif menyetor", "176 anggota"]
+    ].map(function (row) { return row.map(function (cell) { return '"' + cell.replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "laporan-agrorhub-juni-2025.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Laporan berhasil diunduh.");
+  });
+
+  setGuest();
+  const savedSession = sessionStorage.getItem("agrohub.session.v1");
+  if (savedSession) {
+    const session = JSON.parse(savedSession);
+    setRole(session.role, session.name, session.email);
+  }
+  renderRecords();
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        document.querySelectorAll(".nav-link").forEach(function (link) {
+          link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id);
+        });
+      });
+    }, { rootMargin: "-25% 0px -65% 0px" });
+    document.querySelectorAll("main section[id]").forEach(function (section) { observer.observe(section); });
+  }
+}());
