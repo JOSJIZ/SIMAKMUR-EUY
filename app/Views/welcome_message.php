@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#153d32">
   <meta name="description" content="AGROHUB — Pusat Informasi dan Pemasaran Hasil Pertanian. Kelola anggota, harga, panen, penjualan, laporan, dan distribusi secara lebih mudah.">
   <meta name="application-name" content="AGROHUB">
-  <link rel="icon" type="image/svg+xml" href="agrohub-icon.svg">
+  <link rel="icon" type="image/svg+xml" href="<?= base_url('agrohub-icon.svg') ?>">
   <title>AGROHUB — Pusat Informasi & Pemasaran Pertanian</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="<?= base_url('css/style.css') ?>">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -31,7 +31,7 @@
 
   <section class="landing-screen" id="landingScreen">
     <header class="landing-nav">
-      <a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="agrohub-icon.svg" alt=""></span><span>AGRO<span>HUB</span></span></a>
+      <a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('agrohub-icon.svg') ?>" alt=""></span><span>AGRO<span>HUB</span></span></a>
       <nav class="landing-links" aria-label="Navigasi landing"><a href="#landingFeatures">Fitur</a><a href="#landingAbout">Tentang kami</a><a href="#landingPhotos">Cerita petani</a></nav>
       <div class="landing-actions"><button class="landing-login" type="button" data-open-auth="login">Masuk</button><button class="landing-start" type="button" data-start>Mulai <svg><use href="#i-arrow"/></svg></button></div>
     </header>
@@ -438,6 +438,6 @@
     </div>
   </div>
 
-  <script src="app.js" defer></script>
+  <script src="<?= base_url('js/app.js') ?>"></script>
 </body>
 </html>
