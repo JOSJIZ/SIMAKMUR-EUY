@@ -793,74 +793,109 @@
     });
   });
 
-  document.getElementById("loginForm").addEventListener("submit", async function (event) {
-    event.preventDefault();
-    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    const password = document.getElementById("loginPassword").value;
-    const error = document.getElementById("loginError");
-    error.textContent = "";
-    if (selectedRole === "admin") {
-      if (email === "admin@agrohub.id" && password === "admin123") {
-        sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "admin", name: "Admin AGROHUB", email: email }));
-        setRole("admin", "Admin AGROHUB", email);
-      } else {
-        error.textContent = "Email atau kata sandi admin tidak sesuai.";
-      }
-      return;
-    }
-    const accounts = readStored(accountStorageKey, []);
-    const account = accounts.find(function (item) { return item.email === email; });
-    if (!account) {
-      error.textContent = "Akun petani belum ditemukan. Silakan daftar terlebih dahulu.";
-      return;
-    }
-    try {
-      const passwordCheck = await hashPassword(password, account.passwordSalt);
-      if (passwordCheck.hash !== account.passwordHash) {
-        error.textContent = "Email atau kata sandi tidak sesuai.";
-        return;
-      }
-      sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "petani", name: account.name, email: account.email }));
-      setRole("petani", account.name, account.email);
-    } catch (problem) {
-      error.textContent = problem.message;
-    }
-  });
 
-  document.getElementById("registrationForm").addEventListener("submit", async function (event) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const values = {
-      name: String(formData.get("name")).trim(),
-      city: String(formData.get("city")).trim(),
-      nik: String(formData.get("nik")).trim(),
-      kk: String(formData.get("kk")).trim(),
-      phone: String(formData.get("phone")).trim(),
-      email: String(formData.get("email")).trim().toLowerCase(),
-      password: String(formData.get("password"))
-    };
-    const error = document.getElementById("registrationError");
-    error.textContent = "";
-    if (!/^\d{16}$/.test(values.nik) || !/^\d{16}$/.test(values.kk)) {
-      error.textContent = "NIK dan nomor KK harus masing-masing terdiri dari 16 angka.";
+document.getElementById("loginForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  const error = document.getElementById("loginError");
+
+  error.textContent = "";
+
+  try {
+    const response = await fetch("/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        email: email,
+        password: password
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.status !== "success") {
+      error.textContent = result.message || "Login gagal.";
       return;
     }
-    try {
-      const accounts = readStored(accountStorageKey, []);
-      if (accounts.some(function (account) { return account.email === values.email; })) {
-        error.textContent = "Email ini sudah terdaftar. Silakan masuk.";
-        return;
-      }
-      const passwordCredentials = await hashPassword(values.password);
-      accounts.push({ name: values.name, city: values.city, phone: values.phone, email: values.email, passwordHash: passwordCredentials.hash, passwordSalt: passwordCredentials.salt });
-      writeStored(accountStorageKey, accounts);
-      document.getElementById("registrationForm").reset();
-      sessionStorage.setItem("agrohub.session.v1", JSON.stringify({ role: "petani", name: values.name, email: values.email }));
-      setRole("petani", values.name, values.email);
-    } catch (problem) {
-      error.textContent = "Pendaftaran gagal disimpan: " + problem.message;
+
+    const user = result.user;
+
+    if (user.role !== "admin" && user.role !== "petani") {
+      error.textContent = "Role akun tidak dikenali.";
+      return;
     }
-  });
+
+    if (selectedRole !== user.role) {
+      error.textContent = "Silakan pilih tab " +
+        (user.role === "admin" ? "Admin." : "Petani.");
+      return;
+    }
+
+    setRole(user.role, user.nama, user.email);
+
+  } catch (problem) {
+    error.textContent = "Tidak dapat terhubung ke server. Periksa koneksi localhost.";
+    console.error(problem);
+  }
+});
+
+
+
+document.getElementById("registrationForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const formData = new FormData(event.currentTarget);
+
+  const values = {
+    nama: String(formData.get("name")).trim(),
+    alamat: String(formData.get("city")).trim(),
+    no_telepon: String(formData.get("phone")).trim(),
+    email: String(formData.get("email")).trim().toLowerCase(),
+    password: String(formData.get("password"))
+  };
+
+  const error = document.getElementById("registrationError");
+  error.textContent = "";
+
+  try {
+    const response = await fetch("/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      credentials: "same-origin",
+      body: JSON.stringify(values)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.status !== "success") {
+      error.textContent = result.message || "Pendaftaran gagal.";
+      return;
+    }
+
+    document.getElementById("registrationForm").reset();
+
+    const loginEmail = document.getElementById("loginEmail");
+    if (loginEmail) {
+      loginEmail.value = values.email;
+    }
+
+    error.textContent = "Pendaftaran berhasil. Silakan masuk menggunakan akun kamu.";
+
+  } catch (problem) {
+    error.textContent = "Tidak dapat terhubung ke server. Periksa koneksi localhost.";
+    console.error(problem);
+  }
+});
+
 
   document.getElementById("aidKtp").addEventListener("change", function (event) {
     const file = event.target.files && event.target.files[0];
@@ -898,14 +933,38 @@
     if (event.target === event.currentTarget) closeAidReview();
   });
 
-  document.getElementById("logoutButton").addEventListener("click", function () {
+
+document.getElementById("logoutButton").addEventListener("click", async function () {
+  try {
+    const response = await fetch("/logout", {
+      method: "POST",
+      headers: {
+        "Accept": "application/json"
+      },
+      credentials: "same-origin"
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.status !== "success") {
+      showToast(result.message || "Logout gagal.");
+      return;
+    }
+
     sessionStorage.removeItem("agrohub.session.v1");
     resetAidUploadPreview(true);
     setGuest();
     closeAuth();
     closeAidReview();
+
     showToast("Anda telah keluar.");
-  });
+
+  } catch (problem) {
+    showToast("Tidak dapat terhubung ke server.");
+    console.error(problem);
+  }
+});
+
 
   document.querySelectorAll(".nav-link").forEach(function (link) {
     link.addEventListener("click", function () {
@@ -1054,12 +1113,30 @@
     showToast("Laporan berhasil diunduh.");
   });
 
-  setGuest();
-  const savedSession = sessionStorage.getItem("agrohub.session.v1");
-  if (savedSession) {
-    const session = JSON.parse(savedSession);
-    setRole(session.role, session.name, session.email);
+  async function checkLoginSession() {
+    setGuest();
+
+    try {
+      const response = await fetch("/me", {
+        method: "GET",
+        headers: {
+          "Accept": "application/json"
+        },
+        credentials: "same-origin"
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.status === "success") {
+        const user = result.user;
+        setRole(user.role, user.nama, user.email);
+      }
+    } catch (error) {
+      console.error("Gagal memeriksa sesi login:", error);
+    }
   }
+
+  checkLoginSession();
   renderRecords();
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(function (entries) {
