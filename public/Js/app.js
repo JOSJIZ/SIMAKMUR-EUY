@@ -244,6 +244,41 @@
     authScreen.setAttribute("aria-hidden", "true");
   }
 
+  function closeProfile() {
+    document.getElementById("profileBackdrop").classList.remove("open");
+  }
+
+  async function openProfile() {
+    if (!currentUser || currentUser.role !== "petani") {
+      showToast("Profil lengkap hanya tersedia untuk akun petani.");
+      return;
+    }
+
+    document.getElementById("profileError").textContent = "";
+    try {
+      const response = await fetch("/profile/me", {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") {
+        showToast(result.message || "Profil gagal dimuat.");
+        return;
+      }
+
+      document.getElementById("profileFullName").value = result.profile.nama;
+      document.getElementById("profileEmail").value = result.profile.email;
+      document.getElementById("profileAddress").value = result.profile.alamat;
+      document.getElementById("profilePhone").value = result.profile.no_telepon;
+      document.getElementById("profileDescription").value = result.profile.deskripsi || "";
+      document.getElementById("profileBackdrop").classList.add("open");
+    } catch (error) {
+      showToast("Tidak dapat memuat profil petani.");
+      console.error(error);
+    }
+  }
+
   function enterApp() {
     landing.hidden = true;
     dashboard.hidden = false;
@@ -931,6 +966,74 @@ document.getElementById("registrationForm").addEventListener("submit", async fun
   document.getElementById("closeAidReview").addEventListener("click", closeAidReview);
   document.getElementById("aidReviewBackdrop").addEventListener("click", function (event) {
     if (event.target === event.currentTarget) closeAidReview();
+  });
+
+  document.getElementById("profileMiniButton").addEventListener("click", openProfile);
+  document.getElementById("closeProfile").addEventListener("click", closeProfile);
+  document.getElementById("profileBackdrop").addEventListener("click", function (event) {
+    if (event.target === event.currentTarget) closeProfile();
+  });
+
+  document.getElementById("profileForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const error = document.getElementById("profileError");
+    error.textContent = "";
+    const values = {
+      nama: document.getElementById("profileFullName").value.trim(),
+      email: document.getElementById("profileEmail").value.trim().toLowerCase(),
+      alamat: document.getElementById("profileAddress").value.trim(),
+      no_telepon: document.getElementById("profilePhone").value.trim(),
+      deskripsi: document.getElementById("profileDescription").value.trim()
+    };
+
+    try {
+      const response = await fetch("/profile/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(values)
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") {
+        error.textContent = result.message || "Profil gagal diperbarui.";
+        return;
+      }
+      currentUser.name = values.nama;
+      currentUser.email = values.email;
+      setRole("petani", values.nama, values.email);
+      closeProfile();
+      showToast(result.message);
+    } catch (problem) {
+      error.textContent = "Tidak dapat terhubung ke server.";
+      console.error(problem);
+    }
+  });
+
+  document.getElementById("deleteAccountButton").addEventListener("click", async function () {
+    if (!window.confirm("Hapus akun dan profil petani ini secara permanen? Tindakan ini tidak dapat dibatalkan.")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("/account/me", {
+        method: "DELETE",
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") {
+        document.getElementById("profileError").textContent = result.message || "Akun gagal dihapus.";
+        return;
+      }
+      closeProfile();
+      setGuest();
+      window.location.hash = "";
+      window.scrollTo(0, 0);
+      showToast(result.message);
+    } catch (problem) {
+      document.getElementById("profileError").textContent = "Tidak dapat menghapus akun.";
+      console.error(problem);
+    }
   });
 
 

@@ -133,10 +133,10 @@
           <strong>Tanam lebih lestari</strong>
           <p>Temukan pupuk dan pestisida alami untuk pertanian yang lebih sehat.</p>
         </div>
-        <div class="profile-mini">
+        <button class="profile-mini" id="profileMiniButton" type="button" aria-label="Lihat profil petani">
           <div class="avatar" id="profileAvatar">SA</div>
           <div><strong id="profileName">Siti Aminah</strong><small id="profileRole">Pengurus Koperasi</small></div>
-        </div>
+        </button>
       </div>
     </aside>
 
@@ -435,6 +435,21 @@
       <label class="form-field"><span>Catatan admin (opsional)</span><textarea id="aidAdminNote" rows="2" maxlength="300" placeholder="Catatan untuk pemohon"></textarea></label>
       <p class="auth-error" id="aidReviewError" role="alert"></p>
       <div class="modal-actions"><button class="secondary-button" id="rejectAidButton" type="button">Tolak</button><button class="primary-button" id="approveAidButton" type="button"><svg><use href="#i-plus"/></svg>Setujui bantuan</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal profile-modal">
+      <div class="modal-head"><div><h3 id="profileModalTitle">Profil Petani</h3><p>Kelola data diri akun Anda.</p></div><button class="close-button" id="closeProfile" type="button" aria-label="Tutup"><svg width="15" height="15"><use href="#i-close"/></svg></button></div>
+      <form id="profileForm">
+        <div class="form-field"><label for="profileFullName">Nama lengkap</label><input id="profileFullName" name="nama" required minlength="2" maxlength="100"></div>
+        <div class="form-field"><label for="profileEmail">Email</label><input id="profileEmail" name="email" type="email" required></div>
+        <div class="form-field"><label for="profileAddress">Alamat / Kota / Kabupaten</label><input id="profileAddress" name="alamat" required></div>
+        <div class="form-field"><label for="profilePhone">Nomor telepon</label><input id="profilePhone" name="no_telepon" type="tel" required minlength="8" maxlength="20"></div>
+        <div class="form-field"><label for="profileDescription">Deskripsi</label><textarea id="profileDescription" name="deskripsi" rows="3" maxlength="500" placeholder="Ceritakan singkat tentang usaha tani Anda"></textarea></div>
+        <p class="auth-error" id="profileError" role="alert"></p>
+        <div class="modal-actions profile-actions"><button class="danger-button" id="deleteAccountButton" type="button">Hapus Akun</button><button class="primary-button" type="submit">Simpan Profil</button></div>
+      </form>
     </div>
   </div>
 

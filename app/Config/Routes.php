@@ -63,3 +63,6 @@ $routes->post('register', 'AuthController::register');
 $routes->post('login', 'AuthController::login');
 $routes->get('me', 'AuthController::me');
 $routes->post('logout', 'AuthController::logout');
+$routes->get('profile/me', 'AuthController::profile');
+$routes->put('profile/me', 'AuthController::updateProfile');
+$routes->delete('account/me', 'AuthController::deleteAccount');
