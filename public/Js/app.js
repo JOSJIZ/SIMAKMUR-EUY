@@ -292,14 +292,24 @@
     document.getElementById("profileName").textContent = name;
     document.getElementById("profileAvatar").textContent = name.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
     document.getElementById("profileRole").textContent = role === "admin" ? "Administrator" : "Anggota Petani";
+    // Tampilkan informasi akun pada halaman Profil Saya
+    document.getElementById("myProfileName").textContent = name || "-";
+    document.getElementById("myProfileEmail").textContent = email || "-";
     document.getElementById("openLoginFromApp").hidden = true;
     document.getElementById("logoutButton").hidden = false;
     document.getElementById("addRecordButton").hidden = role !== "admin";
     document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = role !== "admin"; });
+    // Profil Saya hanya tersedia untuk akun petani
+    document.getElementById("profileNavLink").hidden = role !== "petani";
+    document.getElementById("profilSaya").hidden = role !== "petani";
     enterApp();
     closeAuth();
     renderRecords();
     renderAidApplications();
+
+    if (role === "admin") {
+      loadMembers();
+    }
     showToast(role === "admin" ? "Selamat datang, Admin. Fitur pengelolaan aktif." : "Selamat datang di AGROHUB, " + name + ".");
   }
 
@@ -314,6 +324,9 @@
     document.getElementById("profileAvatar").textContent = "P";
     document.getElementById("profileRole").textContent = "Mode lihat saja";
     document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = true; });
+    // Sembunyikan Profil Saya ketika belum login
+    document.getElementById("profileNavLink").hidden = true;
+    document.getElementById("profilSaya").hidden = true;
     renderDatabase();
     renderAidApplications();
   }
@@ -330,18 +343,59 @@
     return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
   }
 
-  function setFormLabels() {
-    const labels = {
-      panen: ["Nama anggota", "Komoditas", "Jumlah"],
-      penjualan: ["Nama pembeli", "Produk / komoditas", "Nilai / jumlah"],
-      distribusi: ["Nama anggota", "Produk saprotan", "Jumlah"],
-      anggota: ["Nama anggota", "Wilayah", "Komoditas utama"]
-    };
-    const current = labels[recordType.value];
-    document.getElementById("nameLabel").textContent = current[0];
-    document.getElementById("detailLabel").textContent = current[1];
-    document.getElementById("amountLabel").textContent = current[2];
-  }
+ 
+
+function setFormLabels() {
+  const labels = {
+    panen: ["Nama anggota", "Komoditas", "Jumlah"],
+    penjualan: ["Nama pembeli", "Produk / komoditas", "Nilai / jumlah"],
+    distribusi: ["Nama anggota", "Produk saprotan", "Jumlah"],
+    anggota: ["Nama anggota", "Wilayah", "Komoditas utama"]
+  };
+
+  const type = recordType.value;
+  const current = labels[type];
+
+  const isPanen = type === "panen";
+  const isAnggota = type === "anggota";
+
+  document.getElementById("nameLabel").textContent = current[0];
+  document.getElementById("detailLabel").textContent = current[1];
+  document.getElementById("amountLabel").textContent = current[2];
+
+  const farmerField = document.getElementById("farmerField");
+  const harvestDateField = document.getElementById("harvestDateField");
+  const recordName = document.getElementById("recordName");
+  const memberFields = document.getElementById("memberFields");
+
+  // Tampilkan field sesuai jenis data
+  farmerField.hidden = !isPanen;
+  harvestDateField.hidden = !isPanen;
+  memberFields.hidden = !isAnggota;
+
+  // Input nama manual disembunyikan untuk hasil panen
+  recordName.parentElement.hidden = isPanen;
+
+  // Atur validasi hasil panen
+  document.getElementById("recordFarmer").required = isPanen;
+  document.getElementById("harvestDate").required = isPanen;
+
+  // Atur validasi nama anggota
+  recordName.required = !isPanen;
+
+  // Atur validasi khusus anggota
+  document.getElementById("memberEmail").required = isAnggota;
+  document.getElementById("memberPassword").required = isAnggota;
+  document.getElementById("memberAddress").required = isAnggota;
+  document.getElementById("memberPhone").required = isAnggota;
+
+  // Input komoditas dan jumlah tidak diperlukan untuk anggota
+  document.getElementById("recordDetail").required = !isAnggota;
+  document.getElementById("recordAmount").required = !isAnggota;
+
+  document.getElementById("recordDetail").parentElement.hidden = isAnggota;
+  document.getElementById("recordAmount").parentElement.hidden = isAnggota;
+}
 
   function appendCell(row, value, options) {
     const cell = document.createElement("td");
@@ -421,6 +475,7 @@
   function readDatabaseSources() {
     const data = [];
     document.querySelectorAll("#anggota tbody tr").forEach(function (row) {
+      if (row.cells.length < 5) return;
       const name = row.cells[0].querySelector("strong");
       data.push({
         date: "Keanggotaan aktif",
@@ -444,8 +499,18 @@
       });
     });
     document.querySelectorAll("#panen tbody tr").forEach(function (row) {
-      data.push({ date: row.cells[0].textContent.trim(), type: "panen", typeLabel: "Hasil panen", name: row.cells[1].textContent.trim(), detail: row.cells[2].textContent.trim(), amount: row.cells[3].textContent.trim(), status: row.cells[5].textContent.trim() });
-    });
+  if (row.cells.length < 6) return;
+
+  data.push({
+    date: row.cells[0].textContent.trim(),
+    type: "panen",
+    typeLabel: "Hasil panen",
+    name: row.cells[1].textContent.trim(),
+    detail: row.cells[2].textContent.trim(),
+    amount: row.cells[3].textContent.trim(),
+    status: row.cells[5].textContent.trim()
+  });
+});
     document.querySelectorAll("#penjualan tbody tr").forEach(function (row) {
       data.push({ date: row.cells[1].textContent.trim(), type: "penjualan", typeLabel: "Penjualan", name: row.cells[2].textContent.trim(), detail: row.cells[3].textContent.trim(), amount: row.cells[4].textContent.trim(), status: row.cells[5].textContent.trim() });
     });
@@ -500,14 +565,19 @@
 
   function renderDatabaseCharts(data) {
     const harvestEntries = Array.from(document.querySelectorAll("#panen tbody tr"))
-      .slice(0, 7)
-      .map(function (row) {
-        return {
-          crop: row.cells[2].textContent.trim(),
-          kilograms: parseHarvestKilograms(row.cells[3].textContent)
-        };
-      })
-      .filter(function (entry) { return entry.kilograms !== null; });
+  .filter(function (row) {
+    return row.cells.length >= 6;
+  })
+  .slice(0, 7)
+  .map(function (row) {
+    return {
+      crop: row.cells[2].textContent.trim(),
+      kilograms: parseHarvestKilograms(row.cells[3].textContent)
+    };
+  })
+  .filter(function (entry) {
+    return entry.kilograms !== null;
+  });
     const harvestLine = document.getElementById("dbHarvestLine");
     const harvestArea = document.getElementById("dbHarvestArea");
     const harvestLabels = document.getElementById("dbHarvestLabels");
@@ -631,7 +701,12 @@
       body.appendChild(row);
     });
 
-    document.getElementById("dbMemberCount").textContent = document.querySelectorAll("#anggota tbody tr").length.toLocaleString("id-ID");
+    document.getElementById("dbMemberCount").textContent =
+  Array.from(document.querySelectorAll("#anggota tbody tr"))
+    .filter(function (row) {
+      return row.cells.length >= 5;
+    })
+    .length.toLocaleString("id-ID");
     document.getElementById("dbHarvestCount").textContent = document.querySelectorAll("#panen tbody tr").length.toLocaleString("id-ID");
     document.getElementById("dbSalesCount").textContent = document.querySelectorAll("#penjualan tbody tr").length.toLocaleString("id-ID");
     document.getElementById("dbDistributionCount").textContent = document.querySelectorAll("#distribusi tbody tr").length.toLocaleString("id-ID");
@@ -703,15 +778,320 @@
     showToast("Catatan panen berhasil diperbarui.");
   }
 
-  function openRecordModal(type) {
+
+
+async function loadMembers() {
+    const tbody = document.getElementById("membersTableBody");
+
+    if (!tbody) return;
+
+    tbody.replaceChildren();
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+    loadingCell.colSpan = 6;
+    loadingCell.textContent = "Memuat data anggota...";
+    loadingRow.appendChild(loadingCell);
+    tbody.appendChild(loadingRow);
+
+    try {
+        const response = await fetch("/petani", {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            credentials: "same-origin"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success") {
+            throw new Error("Gagal mengambil data anggota.");
+        }
+
+        tbody.replaceChildren();
+
+        if (!result.data || result.data.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "Belum ada data anggota.";
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            renderDatabase();
+            return;
+        }
+
+        result.data.forEach(function (petani) {
+            const row = document.createElement("tr");
+
+            const values = [
+                petani.nama_petani,
+                "AGR-" + String(petani.id_petani).padStart(4, "0"),
+                petani.alamat,
+                petani.email || "-",
+                petani.no_telepon
+            ];
+
+            values.forEach(function (value, index) {
+                const cell = document.createElement("td");
+
+                if (index === 0) {
+                    const member = document.createElement("div");
+                    member.className = "member";
+
+                    const avatar = document.createElement("span");
+                    avatar.className = "avatar";
+                    avatar.textContent = String(value)
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map(function (part) {
+                            return part.charAt(0);
+                        })
+                        .join("")
+                        .toUpperCase();
+
+                    const name = document.createElement("strong");
+                    name.textContent = value || "-";
+
+                    const details = document.createElement("span");
+                    details.appendChild(name);
+
+                    member.append(avatar, details);
+                    cell.appendChild(member);
+                } else {
+                    cell.textContent = value ?? "-";
+                }
+
+                row.appendChild(cell);
+            });
+
+            // Kolom aksi: tombol hapus
+            const actionCell = document.createElement("td");
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Hapus";
+            deleteButton.className = "secondary-button";
+
+            deleteButton.addEventListener("click", async function () {
+                if (!canManage()) {
+                    showToast("Hanya Admin yang dapat menghapus anggota.");
+                    return;
+                }
+
+                const confirmed = confirm(
+                    "Apakah kamu yakin ingin menghapus anggota " +
+                    petani.nama_petani +
+                    "?\n\nAkun dan profil anggota akan dihapus permanen."
+                );
+
+                if (!confirmed) return;
+
+                deleteButton.disabled = true;
+                deleteButton.textContent = "Menghapus...";
+
+                try {
+                    const deleteResponse = await fetch(
+                        "/petani/" + encodeURIComponent(petani.id_petani),
+                        {
+                            method: "DELETE",
+                            headers: {
+                                "Accept": "application/json"
+                            },
+                            credentials: "same-origin"
+                        }
+                    );
+
+                    const deleteResult = await deleteResponse.json();
+
+                    if (!deleteResponse.ok || deleteResult.status !== "success") {
+                        throw new Error(
+                            deleteResult.messages?.error ||
+                            deleteResult.message ||
+                            "Anggota gagal dihapus."
+                        );
+                    }
+
+                    showToast("Anggota berhasil dihapus.");
+                    await loadMembers();
+
+                } catch (error) {
+                    console.error("Gagal menghapus anggota:", error);
+                    showToast(error.message || "Anggota gagal dihapus.");
+
+                    deleteButton.disabled = false;
+                    deleteButton.textContent = "Hapus";
+                }
+            });
+
+            actionCell.appendChild(deleteButton);
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+        });
+
+        renderDatabase();
+
+    } catch (error) {
+        console.error("Gagal memuat anggota:", error);
+
+        tbody.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "Gagal memuat data anggota.";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+
+        showToast("Data anggota gagal dimuat.");
+    }
+}
+
+async function loadFarmerOptions() {
+    const farmerSelect = document.getElementById("recordFarmer");
+
+    farmerSelect.innerHTML = '<option value="">Memuat data petani...</option>';
+
+    try {
+        const response = await fetch("/petani", {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            credentials: "same-origin"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success") {
+            throw new Error("Gagal mengambil data petani.");
+        }
+
+        farmerSelect.innerHTML = "";
+
+        if (!result.data || result.data.length === 0) {
+            farmerSelect.innerHTML =
+                '<option value="">Belum ada data petani</option>';
+            return;
+        }
+
+        farmerSelect.innerHTML =
+            '<option value="">Pilih petani</option>';
+
+        result.data.forEach(function (petani) {
+            const option = document.createElement("option");
+            option.value = petani.id_petani;
+            option.textContent = petani.nama_petani;
+            farmerSelect.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Gagal memuat petani:", error);
+
+        farmerSelect.innerHTML =
+            '<option value="">Gagal memuat data petani</option>';
+
+        showToast("Data petani gagal dimuat.");
+    }
+}
+
+
+async function loadHarvestRecords() {
+    const tbody = document.querySelector("#panen tbody");
+
+    try {
+        const response = await fetch("/hasil-panen", {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            credentials: "same-origin"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success") {
+            throw new Error("Gagal mengambil data hasil panen.");
+        }
+
+        // Hapus baris contoh dari HTML
+        tbody.innerHTML = "";
+
+        if (!result.data || result.data.length === 0) {
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="7">Belum ada data hasil panen.</td>
+        </tr>
+    `;
+    renderDatabase();
+    return;
+}
+
+        result.data.forEach(function (panen) {
+            const row = document.createElement("tr");
+
+            const tanggal = new Date(panen.tanggal_panen + "T00:00:00")
+                .toLocaleDateString("id-ID", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+
+            const values = [
+                tanggal,
+                panen.nama_petani,
+                panen.nama_komoditas,
+                Number(panen.jumlah_kg).toLocaleString("id-ID") + " kg",
+                panen.kualitas || "-",
+                "Tercatat"
+            ];
+
+            values.forEach(function (value) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const actionCell = document.createElement("td");
+            actionCell.className = "admin-only";
+            actionCell.hidden = true;
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+        });
+
+        renderDatabase();
+
+    } catch (error) {
+        console.error("Gagal memuat hasil panen:", error);
+        showToast("Data hasil panen gagal dimuat.");
+    }
+}
+
+  
+function openRecordModal(type) {
     if (!canManage()) return;
+
     stopEditHarvest();
     form.reset();
+
     if (type) recordType.value = type;
+
     setFormLabels();
+
+    if (recordType.value === "panen") {
+        loadFarmerOptions();
+    }
+
     modalBackdrop.classList.add("open");
-    document.getElementById("recordName").focus();
-  }
+
+    if (recordType.value !== "panen") {
+        document.getElementById("recordName").focus();
+    }
+}
+
 
   function currency(value) {
     return "Rp " + Number(value).toLocaleString("id-ID");
@@ -1144,58 +1524,207 @@ document.getElementById("logoutButton").addEventListener("click", async function
     }
   });
 
-  form.addEventListener("submit", function (event) {
+ form.addEventListener("submit", async function (event) {
     event.preventDefault();
+
     if (!canManage()) return;
+
+    // Proses khusus untuk menambahkan hasil panen ke MySQL
+    if (recordType.value === "panen" && !editingHarvestRow) {
+        const idPetani = document.getElementById("recordFarmer").value;
+        const komoditas = document.getElementById("recordDetail").value.trim();
+        const jumlahInput = document.getElementById("recordAmount").value.trim();
+        const tanggalPanen = document.getElementById("harvestDate").value;
+
+        const jumlahKg = parseHarvestKilograms(jumlahInput);
+
+        if (!idPetani || !komoditas || !tanggalPanen || jumlahKg === null || jumlahKg <= 0) {
+            showToast("Lengkapi semua data hasil panen dengan benar.");
+            return;
+        }
+
+        try {
+            const response = await fetch("/hasil-panen", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    id_petani: Number(idPetani),
+                    nama_komoditas: komoditas,
+                    jumlah_kg: jumlahKg,
+                    tanggal_panen: tanggalPanen
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.status !== "success") {
+                console.error("Gagal menyimpan:", result);
+                showToast("Gagal menyimpan hasil panen ke database.");
+                return;
+            }
+
+            form.reset();
+            setFormLabels();
+            modalBackdrop.classList.remove("open");
+
+            showToast("Hasil panen berhasil disimpan ke MySQL.");
+
+            // Muat ulang data dari database
+            await loadHarvestRecords();
+
+        } catch (error) {
+            console.error("Kesalahan:", error);
+            showToast("Tidak dapat terhubung ke server.");
+        }
+
+        return;
+    }
+
+        // Proses khusus untuk menambahkan anggota melalui Admin ke MySQL
+    if (recordType.value === "anggota" && !editingHarvestRow) {
+        const dataAnggota = {
+            nama: document.getElementById("recordName").value.trim(),
+            email: document.getElementById("memberEmail").value.trim().toLowerCase(),
+            password: document.getElementById("memberPassword").value,
+            alamat: document.getElementById("memberAddress").value.trim(),
+            no_telepon: document.getElementById("memberPhone").value.trim()
+        };
+
+        if (
+            !dataAnggota.nama ||
+            !dataAnggota.email ||
+            !dataAnggota.password ||
+            !dataAnggota.alamat ||
+            !dataAnggota.no_telepon
+        ) {
+            showToast("Lengkapi semua data anggota.");
+            return;
+        }
+
+        try {
+            const response = await fetch("/admin/anggota", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify(dataAnggota)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.status !== "success") {
+                console.error("Gagal menambahkan anggota:", result);
+
+                const pesanError = result.errors
+                    ? Object.values(result.errors).join(" ")
+                    : result.message;
+
+                showToast(pesanError || "Gagal menambahkan anggota.");
+                return;
+            }
+
+            form.reset();
+            setFormLabels();
+            modalBackdrop.classList.remove("open");
+
+            await loadMembers();
+
+            showToast("Anggota berhasil ditambahkan ke MySQL.");
+
+        } catch (error) {
+            console.error("Kesalahan:", error);
+            showToast("Tidak dapat terhubung ke server.");
+        }
+
+        return;
+    }
+
+    // Proses lama untuk jenis data selain hasil panen
     const values = [
-      document.getElementById("recordName").value.trim(),
-      document.getElementById("recordDetail").value.trim(),
-      document.getElementById("recordAmount").value.trim()
+        document.getElementById("recordName").value.trim(),
+        document.getElementById("recordDetail").value.trim(),
+        document.getElementById("recordAmount").value.trim()
     ];
+
     if (values.some(function (value) { return !value; })) return;
-    if ((editingHarvestRow || recordType.value === "panen") && parseHarvestKilograms(values[2]) === null) {
-      showToast("Jumlah panen harus memakai satuan kg atau ton, misalnya 250 kg.");
-      return;
+
+    if (editingHarvestRow && parseHarvestKilograms(values[2]) === null) {
+        showToast("Jumlah panen harus memakai satuan kg atau ton.");
+        return;
     }
+
     if (editingHarvestRow) {
-      saveHarvestEdit(values);
+        saveHarvestEdit(values);
     } else {
-      addRecord(recordType.value, values);
+        addRecord(recordType.value, values);
     }
+
     form.reset();
     setFormLabels();
     modalBackdrop.classList.remove("open");
-  });
+});
 
   document.getElementById("globalSearch").addEventListener("input", function (event) {
     const query = event.target.value.trim().toLocaleLowerCase("id");
+
     document.querySelectorAll("[data-searchable] tbody tr, [data-searchable] > article").forEach(function (item) {
-      item.hidden = query !== "" && !item.textContent.toLocaleLowerCase("id").includes(query);
+        item.hidden = query !== "" && !item.textContent.toLocaleLowerCase("id").includes(query);
     });
-    document.getElementById("databaseSearch").addEventListener("input", applyDatabaseFilters);
-    document.getElementById("databaseFilter").addEventListener("change", applyDatabaseFilters);
+});
 
-    document.getElementById("downloadDatabase").addEventListener("click", function () {
-      if (!canManage()) return;
-      const rows = Array.from(document.querySelectorAll("#databaseRows tr")).filter(function (row) { return !row.hidden; });
-      const csvRows = [["Tanggal", "Jenis data", "Nama / komoditas", "Rincian", "Jumlah / nilai", "Status"]];
-      rows.forEach(function (row) {
-        csvRows.push(Array.from(row.cells).map(function (cell) { return cell.textContent.trim(); }));
-      });
-      const csv = csvRows.map(function (row) {
-        return row.map(function (cell) { return '"' + cell.replace(/"/g, '""') + '"'; }).join(",");
-      }).join("\r\n");
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "database-agrorhub.csv";
-      link.click();
-      URL.revokeObjectURL(url);
-      showToast(rows.length + " baris data diekspor.");
+// Event pencarian database
+document.getElementById("databaseSearch").addEventListener("input", applyDatabaseFilters);
+
+// Event filter kategori database
+document.getElementById("databaseFilter").addEventListener("change", applyDatabaseFilters);
+
+// Tombol unduh database CSV
+document.getElementById("downloadDatabase").addEventListener("click", function () {
+    if (!canManage()) return;
+
+    const rows = Array.from(document.querySelectorAll("#databaseRows tr"))
+        .filter(function (row) {
+            return !row.hidden;
+        });
+
+    const csvRows = [
+        ["Tanggal", "Jenis data", "Nama / komoditas", "Rincian", "Jumlah / nilai", "Status"]
+    ];
+
+    rows.forEach(function (row) {
+        csvRows.push(
+            Array.from(row.cells).map(function (cell) {
+                return cell.textContent.trim();
+            })
+        );
     });
-  });
 
+    const csv = csvRows.map(function (row) {
+        return row.map(function (cell) {
+            return '"' + cell.replace(/"/g, '""') + '"';
+        }).join(",");
+    }).join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "database-agrohub.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+    showToast(rows.length + " baris data diekspor.");
+});
   document.getElementById("downloadReport").addEventListener("click", function () {
     const csv = [
       ["Laporan AGROHUB - Juni 2025"],
@@ -1230,10 +1759,13 @@ document.getElementById("logoutButton").addEventListener("click", async function
 
       const result = await response.json();
 
-      if (response.ok && result.status === "success") {
-        const user = result.user;
-        setRole(user.role, user.nama, user.email);
-      }
+    if (response.ok && result.status === "success") {
+    const user = result.user;
+    setRole(user.role, user.nama, user.email);
+}
+
+await loadHarvestRecords();
+
     } catch (error) {
       console.error("Gagal memeriksa sesi login:", error);
     }
@@ -1252,4 +1784,58 @@ document.getElementById("logoutButton").addEventListener("click", async function
     }, { rootMargin: "-25% 0px -65% 0px" });
     document.querySelectorAll("main section[id]").forEach(function (section) { observer.observe(section); });
   }
+
+// NONAKTIFKAN AKUN PETANI
+const deactivateButton = document.getElementById("deactivateAccountButton");
+
+if (deactivateButton) {
+    deactivateButton.addEventListener("click", async function () {
+        const password = prompt(
+            "Masukkan kata sandi akun Anda untuk menonaktifkan akun:"
+        );
+
+        if (password === null) return;
+
+        if (!password.trim()) {
+            alert("Kata sandi wajib diisi.");
+            return;
+        }
+
+        const konfirmasi = confirm(
+            "Apakah Anda yakin ingin menonaktifkan akun? Anda tidak dapat login kembali dan riwayat data tetap tersimpan."
+        );
+
+        if (!konfirmasi) return;
+
+        try {
+            deactivateButton.disabled = true;
+
+            const response = await fetch("/akun/nonaktifkan", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ password: password })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.message || "Gagal menonaktifkan akun.");
+                return;
+            }
+
+            alert(result.message);
+
+            window.location.reload();
+
+        } catch (error) {
+            console.error("Gagal menonaktifkan akun:", error);
+            alert("Terjadi kesalahan saat menghubungi server.");
+        } finally {
+            deactivateButton.disabled = false;
+        }
+    });
+}
+
 }());

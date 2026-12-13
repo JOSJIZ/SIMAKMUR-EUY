@@ -82,6 +82,8 @@ class AuthController extends Controller
     }
 
     // LOGIN
+    
+    // LOGIN
     public function login()
     {
         $data = $this->request->getJSON(true) ?? $this->request->getPost();
@@ -105,6 +107,14 @@ class AuthController extends Controller
             ]);
         }
 
+        // Periksa status akun
+        if (($user['status_akun'] ?? 'aktif') !== 'aktif') {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Akun Anda sudah dinonaktifkan.'
+            ]);
+        }
+
         session()->regenerate(true);
 
         session()->set([
@@ -122,11 +132,15 @@ class AuthController extends Controller
                 'id_user' => $user['id_user'],
                 'nama' => $user['nama'],
                 'email' => $user['email'],
-                'role' => $user['role']
+                'role' => $user['role'],
+                'status_akun' => $user['status_akun'] ?? 'aktif'
             ]
         ]);
     }
 
+
+    // CEK SESI
+    
     // CEK SESI
     public function me()
     {

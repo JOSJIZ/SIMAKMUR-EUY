@@ -40,7 +40,7 @@ class HasilPanenController extends BaseController
             'tanggal_panen'  => 'required|valid_date[Y-m-d]'
         ];
 
-        if (!$this->validate($rules)) {
+        if (!$this->validateData($data, $rules)) {
             return $this->response->setStatusCode(400)->setJSON([
                 'status'  => 'error',
                 'message' => $this->validator->getErrors()
@@ -83,7 +83,7 @@ class HasilPanenController extends BaseController
             'tanggal_panen'  => 'required|valid_date[Y-m-d]'
         ];
 
-        if (!$this->validate($rules)) {
+        if (!$this->validateData($data, $rules)) {
             return $this->response->setStatusCode(400)->setJSON([
                 'status'  => 'error',
                 'message' => $this->validator->getErrors()
