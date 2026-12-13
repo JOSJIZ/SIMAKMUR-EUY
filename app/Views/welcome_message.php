@@ -126,6 +126,10 @@
         <a class="nav-link" href="#laporan"><svg><use href="#i-chart"/></svg><span>Laporan Koperasi</span></a>
         <a class="nav-link" href="#distribusi"><svg><use href="#i-box"/></svg><span>Distribusi Saprotan</span></a>
         <a class="nav-link" href="#pupuk-gratis"><svg><use href="#i-leaf"/></svg><span>Pupuk Gratis</span></a>
+        <a class="nav-link" id="profileNavLink" href="#profilSaya">
+  <svg><use href="#i-users"/></svg>
+  <span>Profil Saya</span>
+</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="eco-card">
@@ -276,17 +280,41 @@
           </div>
         </section>
 
-        <section id="anggota">
-          <div class="section-heading"><div><h2>Data Anggota</h2><p>Kelola profil dan status keanggotaan petani.</p></div><button class="text-link" type="button" data-toast="Daftar anggota ditampilkan.">Lihat semua anggota →</button></div>
-          <div class="panel data-panel"><div class="table-wrap"><table data-searchable>
-            <thead><tr><th>Nama anggota</th><th>ID anggota</th><th>Wilayah</th><th>Komoditas utama</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td><div class="member"><span class="avatar">RH</span><span><strong>Rudi Hartono</strong><small>Anggota sejak Jan 2023</small></span></div></td><td>AGR-0248</td><td>Cibiru, Bandung</td><td>Jagung</td><td><span class="status good">Aktif</span></td></tr>
-              <tr><td><div class="member"><span class="avatar" style="background:#f6e5d6;color:#a86a35">NW</span><span><strong>Nur Wulandari</strong><small>Anggota sejak Mar 2022</small></span></div></td><td>AGR-0216</td><td>Cileunyi, Bandung</td><td>Cabai merah</td><td><span class="status good">Aktif</span></td></tr>
-              <tr><td><div class="member"><span class="avatar" style="background:#e2e8f7;color:#5d6eaa">AS</span><span><strong>Agus Setiawan</strong><small>Anggota sejak Okt 2024</small></span></div></td><td>AGR-0247</td><td>Ujungberung, Bandung</td><td>Tomat</td><td><span class="status pending">Verifikasi</span></td></tr>
-            </tbody>
-          </table></div></div>
-        </section>
+       
+<section id="anggota">
+  <div class="section-heading">
+    <div>
+      <h2>Data Anggota</h2>
+      <p>Kelola profil dan status keanggotaan petani.</p>
+    </div>
+    <button class="text-link" type="button" data-toast="Daftar anggota ditampilkan.">
+      Lihat semua anggota →
+    </button>
+  </div>
+
+  <div class="panel data-panel">
+    <div class="table-wrap">
+      <table data-searchable>
+        <thead>
+          <tr>
+            <th>Nama anggota</th>
+            <th>ID anggota</th>
+            <th>Alamat</th>
+            <th>Email</th>
+            <th>No. telepon</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="membersTableBody">
+          <tr>
+            <td colspan="6">Memuat data anggota...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 
         <section id="harga">
           <div class="section-heading"><div><h2>Informasi Harga Komoditas</h2><p>Harga acuan pasar hari ini · Diperbarui pukul 08.00 WIB</p></div><div class="heading-actions"><button class="text-link admin-only" id="editPricesButton" type="button" hidden>Ubah harga</button><button class="text-link" type="button" data-toast="Harga komoditas diperbarui setiap hari kerja.">Semua harga →</button></div></div>
@@ -403,6 +431,39 @@
             <p class="empty-note" id="aidAdminEmpty" hidden>Belum ada permohonan bantuan pupuk.</p>
           </div>
         </section>
+                <section id="profilSaya" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>Profil Saya</h2>
+              <p>Informasi akun dan pengaturan keanggotaan AGROHUB.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="summary-list">
+              <div class="summary-line">
+                <span>Nama lengkap</span>
+                <strong id="myProfileName">-</strong>
+              </div>
+              <div class="summary-line">
+                <span>Email</span>
+                <strong id="myProfileEmail">-</strong>
+              </div>
+              <div class="summary-line">
+                <span>Status akun</span>
+                <strong id="myProfileStatus">Aktif</strong>
+              </div>
+            </div>
+
+            <div style="margin-top:24px">
+              <h3>Nonaktifkan Akun</h3>
+              <p>Jika akun dinonaktifkan, kamu tidak dapat masuk kembali. Riwayat panen dan transaksi tetap disimpan oleh AGROHUB.</p>
+              <button class="secondary-button" type="button" id="deactivateAccountButton">
+                Nonaktifkan Akun
+              </button>
+            </div>
+          </div>
+        </section>
         <footer class="footer">© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</footer>
       </div>
     </main>
@@ -413,7 +474,46 @@
     <form class="modal" id="recordForm">
       <div class="modal-head"><div><h3 id="modalTitle">Tambah data</h3><p>Data akan ditambahkan ke tabel pada halaman ini.</p></div><button class="close-button" id="closeModal" type="button" aria-label="Tutup"><svg width="15" height="15"><use href="#i-close"/></svg></button></div>
       <div class="form-field"><label for="recordType">Jenis data</label><select id="recordType" required><option value="panen">Hasil panen</option><option value="penjualan">Penjualan</option><option value="distribusi">Distribusi saprotan</option><option value="anggota">Anggota</option></select></div>
-      <div class="form-field"><label for="recordName" id="nameLabel">Nama anggota</label><input id="recordName" name="name" required placeholder="Contoh: Rudi Hartono"></div>
+      <div class="form-field" id="farmerField">
+  <label for="recordFarmer">Pilih Petani</label>
+  <select id="recordFarmer">
+    <option value="">Memuat data petani...</option>
+  </select>
+</div>
+
+<div class="form-field">
+  <label for="recordName" id="nameLabel">Nama anggota</label>
+  <input id="recordName" name="name" required placeholder="Contoh: Rudi Hartono">
+</div>
+
+
+<div id="memberFields" hidden>
+  <div class="form-field">
+    <label for="memberEmail">Email anggota</label>
+    <input id="memberEmail" type="email" placeholder="nama@email.com">
+  </div>
+
+  <div class="form-field">
+    <label for="memberPassword">Kata sandi sementara</label>
+    <input id="memberPassword" type="password" minlength="8" placeholder="Minimal 8 karakter">
+  </div>
+
+  <div class="form-field">
+    <label for="memberAddress">Alamat anggota</label>
+    <textarea id="memberAddress" rows="3" placeholder="Alamat tempat tinggal"></textarea>
+  </div>
+
+  <div class="form-field">
+    <label for="memberPhone">Nomor telepon</label>
+    <input id="memberPhone" type="tel" placeholder="Contoh: 08xxxxxxxxxx">
+  </div>
+</div>
+
+
+<div class="form-field" id="harvestDateField">
+  <label for="harvestDate">Tanggal Panen</label>
+  <input type="date" id="harvestDate">
+</div>
       <div class="form-field"><label for="recordDetail" id="detailLabel">Komoditas</label><input id="recordDetail" name="detail" required placeholder="Contoh: Jagung manis"></div>
       <div class="form-field"><label for="recordAmount" id="amountLabel">Jumlah</label><input id="recordAmount" name="amount" required placeholder="Contoh: 250 kg"></div>
       <div class="modal-actions"><button class="secondary-button" id="cancelModal" type="button">Batal</button><button class="primary-button" type="submit"><svg><use href="#i-plus"/></svg>Simpan data</button></div>

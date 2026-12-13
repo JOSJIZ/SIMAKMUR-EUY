@@ -51,6 +51,7 @@ $routes->get('petani', 'PetaniController::index');
 $routes->post('petani', 'PetaniController::store');
 $routes->put('petani/(:num)', 'PetaniController::update/$1');
 $routes->delete('petani/(:num)', 'PetaniController::delete/$1');
+$routes->post('admin/anggota', 'PetaniController::storeByAdmin');
 
 // CRUD User
 $routes->get('users', 'UserController::index');
@@ -63,3 +64,4 @@ $routes->post('register', 'AuthController::register');
 $routes->post('login', 'AuthController::login');
 $routes->get('me', 'AuthController::me');
 $routes->post('logout', 'AuthController::logout');
+$routes->post('akun/nonaktifkan', 'AuthController::deactivateAccount');

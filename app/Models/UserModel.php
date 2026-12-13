@@ -11,11 +11,13 @@ class UserModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType = 'array';
 
+    
     protected $allowedFields = [
         'nama',
         'email',
         'password',
         'role',
+        'status_akun',
         'created_at',
         'updated_at'
     ];
@@ -24,3 +26,4 @@ class UserModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
 }
+

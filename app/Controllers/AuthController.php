@@ -82,6 +82,8 @@ class AuthController extends Controller
     }
 
     // LOGIN
+    
+    // LOGIN
     public function login()
     {
         $data = $this->request->getJSON(true) ?? $this->request->getPost();
@@ -105,6 +107,14 @@ class AuthController extends Controller
             ]);
         }
 
+        // Periksa status akun
+        if (($user['status_akun'] ?? 'aktif') !== 'aktif') {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Akun Anda sudah dinonaktifkan.'
+            ]);
+        }
+
         session()->regenerate(true);
 
         session()->set([
@@ -122,11 +132,15 @@ class AuthController extends Controller
                 'id_user' => $user['id_user'],
                 'nama' => $user['nama'],
                 'email' => $user['email'],
-                'role' => $user['role']
+                'role' => $user['role'],
+                'status_akun' => $user['status_akun'] ?? 'aktif'
             ]
         ]);
     }
 
+
+    // CEK SESI
+    
     // CEK SESI
     public function me()
     {
@@ -137,17 +151,97 @@ class AuthController extends Controller
             ]);
         }
 
+        $user = $this->userModel->find(session()->get('user_id'));
+
+        if (!$user || ($user['status_akun'] ?? 'aktif') !== 'aktif') {
+            session()->destroy();
+
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Sesi berakhir atau akun sudah dinonaktifkan.'
+            ]);
+        }
+
         return $this->response->setJSON([
             'status' => 'success',
             'user' => [
-                'id_user' => session()->get('user_id'),
-                'nama' => session()->get('nama'),
-                'email' => session()->get('email'),
-                'role' => session()->get('role')
+                'id_user' => $user['id_user'],
+                'nama' => $user['nama'],
+                'email' => $user['email'],
+                'role' => $user['role'],
+                'status_akun' => $user['status_akun']
             ]
         ]);
     }
 
+
+
+
+    // NONAKTIFKAN AKUN PETANI
+    public function deactivateAccount()
+    {
+        if (!session()->get('logged_in')) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Silakan login terlebih dahulu.'
+            ]);
+        }
+
+        if (session()->get('role') !== 'petani') {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Fitur ini hanya tersedia untuk akun petani.'
+            ]);
+        }
+
+        $data = $this->request->getJSON(true) ?? $this->request->getPost();
+        $password = $data['password'] ?? '';
+
+        if ($password === '') {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Masukkan kata sandi untuk menonaktifkan akun.'
+            ]);
+        }
+
+        $userId = session()->get('user_id');
+        $user = $this->userModel->find($userId);
+
+        if (!$user || !password_verify($password, $user['password'])) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Kata sandi tidak sesuai.'
+            ]);
+        }
+
+        if (($user['status_akun'] ?? 'aktif') !== 'aktif') {
+            return $this->response->setStatusCode(409)->setJSON([
+                'status' => 'error',
+                'message' => 'Akun sudah dinonaktifkan.'
+            ]);
+        }
+
+        $updated = $this->userModel->update($userId, [
+            'status_akun' => 'nonaktif'
+    ]);
+
+    if ($updated === false) {
+        return $this->response->setStatusCode(500)->setJSON([
+        'status' => 'error',
+        'message' => 'Gagal menonaktifkan akun.',
+        'errors' => $this->userModel->errors()
+        ]);
+    }
+
+        session()->destroy();
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Akun berhasil dinonaktifkan. Seluruh riwayat data tetap tersimpan.'
+        ]);
+    }
+
+    
     // LOGOUT
     public function logout()
     {
