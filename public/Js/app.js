@@ -24,6 +24,7 @@
   let selectedKtpUrl = null;
   let reviewingAidId = null;
   let currentUser = null;
+  let remoteDatabaseData = [];
 
   function showToast(message) {
     toast.textContent = message;
@@ -171,7 +172,7 @@
     preview.classList.toggle("has-image", Boolean(imageUrl));
     if (imageUrl) image.src = imageUrl;
     else image.removeAttribute("src");
-    document.getElementById("approveAidButton").disabled = application.status !== "Menunggu konfirmasi" || !imageUrl;
+    document.getElementById("approveAidButton").disabled = application.status !== "Menunggu konfirmasi";
     document.getElementById("rejectAidButton").disabled = application.status !== "Menunggu konfirmasi";
     document.getElementById("aidReviewBackdrop").classList.add("open");
   }
@@ -189,10 +190,6 @@
     const application = applications.find(function (item) { return item.id === reviewingAidId; });
     if (!application || application.status !== "Menunggu konfirmasi") {
       error.textContent = "Permohonan ini sudah diproses atau tidak ditemukan.";
-      return;
-    }
-    if (status === "Disetujui" && !ktpDocuments.has(application.id)) {
-      error.textContent = "Foto KTP tidak tersedia di sesi ini. Persetujuan tidak dapat dilakukan.";
       return;
     }
     application.status = status;
@@ -292,6 +289,7 @@
     document.getElementById("profileName").textContent = name;
     document.getElementById("profileAvatar").textContent = name.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
     document.getElementById("profileRole").textContent = role === "admin" ? "Administrator" : "Anggota Petani";
+    updateWelcome(name);
     // Tampilkan informasi akun pada halaman Profil Saya
     document.getElementById("myProfileName").textContent = name || "-";
     document.getElementById("myProfileEmail").textContent = email || "-";
@@ -323,6 +321,7 @@
     document.getElementById("profileName").textContent = "Pengunjung";
     document.getElementById("profileAvatar").textContent = "P";
     document.getElementById("profileRole").textContent = "Mode lihat saja";
+    updateWelcome("");
     document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = true; });
     // Sembunyikan Profil Saya ketika belum login
     document.getElementById("profileNavLink").hidden = true;
@@ -341,6 +340,41 @@
 
   function formatDate(date) {
     return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function updateWelcome(name) {
+    const now = new Date();
+    const dateText = now.toLocaleDateString("id-ID", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+    const period = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    const hour = now.getHours();
+    const greeting = hour < 11 ? "Selamat pagi" : (hour < 15 ? "Selamat siang" : (hour < 18 ? "Selamat sore" : "Selamat malam"));
+    const dateNode = document.getElementById("welcomeDate") || document.querySelector(".welcome-row .eyebrow");
+    const greetingNode = document.getElementById("welcomeGreeting") || document.querySelector(".welcome-row h2");
+    const periodNode = document.getElementById("welcomePeriod");
+    if (dateNode) dateNode.textContent = dateText;
+    if (greetingNode) greetingNode.textContent = greeting + (name ? ", " + name : "") + "!";
+    if (periodNode) periodNode.textContent = "Periode: " + period;
+  }
+
+  function renderRecentActivities() {
+    const list = document.querySelector(".activity-list");
+    if (!list) return;
+    const rows = Array.from(document.querySelectorAll("#anggota tbody tr, #panen tbody tr, #penjualan tbody tr, #distribusi tbody tr"));
+    const activities = rows.slice(0, 4).map(function (row) {
+      const cells = Array.from(row.cells).map(function (cell) { return cell.textContent.trim(); });
+      return { title: cells[0] || "Data koperasi diperbarui", detail: cells.slice(1, 3).join(" · "), time: cells[1] || "Terbaru" };
+    });
+    if (!activities.length) return;
+    list.replaceChildren();
+    activities.forEach(function (item) {
+      const entry = document.createElement("div");
+      entry.className = "activity-item";
+      entry.innerHTML = '<span class="activity-symbol tone-green">•</span><div class="activity-copy"><strong></strong><p></p></div><span class="activity-time"></span>';
+      entry.querySelector("strong").textContent = item.title;
+      entry.querySelector("p").textContent = item.detail;
+      entry.querySelector(".activity-time").textContent = item.time;
+      list.appendChild(entry);
+    });
   }
 
  
@@ -470,6 +504,55 @@ function setFormLabels() {
     });
     applyPrices();
     renderDatabase();
+    renderRecentActivities();
+  }
+
+  async function loadSalesAndDistribution() {
+    const requests = [
+      ["/penjualan", "#penjualan tbody", function (item) { return [item.id_penjualan || item.id, item.tanggal_penjualan, item.nama_pembeli || item.nama_petani || "-", item.nama_komoditas || item.keterangan || "-", "Rp " + Number(item.total_harga || 0).toLocaleString("id-ID"), item.status || "Menunggu"]; }],
+      ["/distribusi-saprotan", "#distribusi table tbody", function (item) { return [item.tanggal_distribusi, item.nama_petani || "-", item.nama_produk || "-", item.jumlah, item.status || "Diproses"]; }]
+    ];
+    await Promise.all(requests.map(async function (config) {
+      try {
+        const targetBody = document.querySelector(config[1]);
+        if (targetBody) targetBody.replaceChildren();
+        const response = await fetch(config[0], { headers: { Accept: "application/json" } });
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") return;
+        const body = document.querySelector(config[1]);
+        if (!body) return;
+        body.replaceChildren();
+        (result.data || []).forEach(function (item) {
+          const row = document.createElement("tr");
+          config[2](item).forEach(function (value, index, values) {
+            const cell = document.createElement("td");
+            if (index === 0 && config[0] === "/penjualan") { const strong = document.createElement("strong"); strong.textContent = value || "-"; cell.appendChild(strong); }
+            else if (index === values.length - 1) { const status = document.createElement("span"); status.className = "status " + (String(value).toLowerCase().includes("selesai") || String(value).toLowerCase().includes("salur") ? "good" : "pending"); status.textContent = value; cell.appendChild(status); }
+            else cell.textContent = value;
+            row.appendChild(cell);
+          });
+          if (config[0] === "/penjualan" && item.id_penjualan) {
+            const actionCell = document.createElement("td");
+            const action = document.createElement("button");
+            action.type = "button";
+            action.className = "row-edit-button";
+            action.textContent = String(item.status || "").toLowerCase() === "selesai" ? "Menunggu" : "Selesai";
+            action.addEventListener("click", async function () {
+              if (!canManage()) return;
+              const nextStatus = action.textContent;
+              const response = await fetch("/penjualan/" + item.id_penjualan, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(item.id_panen), tanggal_penjualan: item.tanggal_penjualan, jumlah_kg: Number(item.jumlah_kg), harga_per_kg: Number(item.harga_per_kg), total_harga: Number(item.total_harga), status: nextStatus, keterangan: item.keterangan || "" }) });
+              if (!response.ok) { showToast("Status penjualan gagal diperbarui."); return; }
+              showToast("Status penjualan diperbarui menjadi " + nextStatus + ".");
+              await loadSalesAndDistribution();
+            });
+            actionCell.appendChild(action);
+            row.appendChild(actionCell);
+          }
+          body.appendChild(row);
+        });
+        renderDatabase();
+      } catch (error) { console.error("Gagal memuat " + config[0], error); }
+    }));
   }
 
   function readDatabaseSources() {
@@ -539,7 +622,83 @@ function setFormLabels() {
         status: application.status
       });
     });
-    return data;
+    const remoteTypes = new Set(remoteDatabaseData.map(function (item) { return item.type; }));
+    return data.filter(function (item) { return !remoteTypes.has(item.type); }).concat(remoteDatabaseData);
+  }
+
+  async function loadDatabaseSources() {
+    const endpoints = [
+      ["/harga-komoditas", "harga", "Harga", function (item) { return [item.nama_komoditas || item.komoditas || "-", "Harga komoditas", "Rp " + Number(item.harga || item.harga_per_kg || 0).toLocaleString("id-ID"), "Aktif"]; }],
+      ["/produk", "stok", "Stok saprotan", function (item) { return [item.nama_produk || "-", item.keterangan || "Produk saprotan", (item.stok || item.jumlah || 0) + " unit", "Tersedia"]; }],
+      ["/pengajuan-pupuk", "bantuan", "Bantuan pupuk", function (item) { return [item.nama || item.nama_petani || "-", item.jenis_pupuk || item.keterangan || "Pengajuan bantuan", (item.jumlah || item.quantity || 0) + " paket", item.status || "Menunggu"]; }]
+    ];
+    const loaded = await Promise.all(endpoints.map(async function (endpoint) {
+      try {
+        const response = await fetch(endpoint[0], { headers: { Accept: "application/json" } });
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") return [];
+        return (result.data || []).map(function (item) { const values = endpoint[3](item); return { date: item.tanggal_update || item.tanggal_pengajuan || "Tersimpan", type: endpoint[1], typeLabel: endpoint[2], name: values[0], detail: values[1], amount: values[2], status: values[3] }; });
+      } catch (error) { return []; }
+    }));
+    remoteDatabaseData = loaded.reduce(function (all, items) { return all.concat(items); }, []);
+    renderDatabase();
+  }
+
+  async function loadDashboardSummary() {
+    try {
+      const response = await fetch("/penjualan", { headers: { Accept: "application/json" } });
+      const result = await response.json();
+      const sales = result.data || [];
+      const total = sales.reduce(function (sum, item) { return sum + Number(item.total_harga || 0); }, 0);
+      const summary = document.querySelector("#laporan .summary-line strong");
+      if (summary) summary.textContent = "Rp " + total.toLocaleString("id-ID");
+      const chartLine = document.querySelector("#overview .chart path[stroke=\"#5b9e68\"]");
+      const chartArea = document.querySelector("#overview .chart path[fill=\"url(#areaFill)\"]");
+      if (chartLine && sales.length) {
+        const values = sales.slice(-6).map(function (item) { return Number(item.total_harga || 0); });
+        const max = Math.max.apply(null, values) || 1;
+        const points = values.map(function (value, index) { return (index ? "L " : "M ") + (35 + index * (555 / Math.max(1, values.length - 1))).toFixed(1) + " " + (145 - value / max * 110).toFixed(1); }).join(" ");
+        chartLine.setAttribute("d", points);
+        if (chartArea) chartArea.setAttribute("d", points + " L 590 155 L 35 155 Z");
+      }
+    } catch (error) { console.error("Gagal memuat ringkasan penjualan", error); }
+  }
+
+  async function loadRecentActivities() {
+    try {
+      const response = await fetch("/aktivitas-terkini", { headers: { Accept: "application/json" } });
+      const result = await response.json();
+      const list = document.querySelector(".activity-list");
+      if (!list || !response.ok || result.status !== "success") return;
+      list.replaceChildren();
+      (result.data || []).forEach(function (item) {
+        const entry = document.createElement("div"); entry.className = "activity-item";
+        entry.innerHTML = '<span class="activity-symbol tone-green">•</span><div class="activity-copy"><strong></strong><p></p></div><span class="activity-time"></span>';
+        entry.querySelector("strong").textContent = item.jenis;
+        entry.querySelector("p").textContent = item.judul + " · " + (item.rincian || "");
+        entry.querySelector(".activity-time").textContent = item.tanggal;
+        list.appendChild(entry);
+      });
+    } catch (error) { console.error("Gagal memuat aktivitas", error); }
+  }
+
+  async function migrateLocalSales() {
+    const localSales = readStored(recordStorageKey, []).filter(function (record) { return record.type === "penjualan"; });
+    if (!localSales.length || !currentUser || currentUser.role !== "admin") return;
+    try {
+      const harvestResult = await (await fetch("/hasil-panen", { headers: { Accept: "application/json" } })).json();
+      const harvest = (harvestResult.data || [])[0];
+      if (!harvest) return;
+      const remaining = readStored(recordStorageKey, []).filter(function (record) { return record.type !== "penjualan"; });
+      for (const record of localSales) {
+        const total = Number(String(record.amount).replace(/[^0-9]/g, ""));
+        if (!total) continue;
+        const response = await fetch("/penjualan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(harvest.id_panen), tanggal_penjualan: new Date().toISOString().slice(0, 10), jumlah_kg: Number(harvest.jumlah_kg || 1), harga_per_kg: total / Number(harvest.jumlah_kg || 1), total_harga: total, status: "Selesai", keterangan: record.name + " - " + record.detail }) });
+        if (!response.ok) remaining.push(record);
+      }
+      writeStored(recordStorageKey, remaining);
+      await loadSalesAndDistribution();
+    } catch (error) { console.error("Migrasi penjualan lokal gagal", error); }
   }
 
   function parseHarvestKilograms(value) {
@@ -580,9 +739,11 @@ function setFormLabels() {
   });
     const harvestLine = document.getElementById("dbHarvestLine");
     const harvestArea = document.getElementById("dbHarvestArea");
+    const harvestChart = document.getElementById("dbHarvestChart");
     const harvestLabels = document.getElementById("dbHarvestLabels");
     const harvestEmpty = document.getElementById("dbHarvestEmpty");
     harvestLabels.replaceChildren();
+    harvestChart.querySelectorAll(".db-data-point").forEach(function (point) { point.remove(); });
     if (harvestEntries.length === 0) {
       harvestLine.setAttribute("d", "");
       harvestArea.setAttribute("d", "");
@@ -605,6 +766,18 @@ function setFormLabels() {
         label.title = entry.crop + " · " + formatChartValue(entry.kilograms);
         harvestLabels.appendChild(label);
         return { x: x, y: y };
+      });
+      points.forEach(function (point, index) {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("class", "db-data-point");
+        circle.setAttribute("cx", point.x);
+        circle.setAttribute("cy", point.y);
+        circle.setAttribute("r", "4");
+        circle.setAttribute("fill", "#86b9e8");
+        circle.setAttribute("stroke", "#172b38");
+        circle.setAttribute("stroke-width", "2");
+        circle.setAttribute("data-value", formatChartValue(harvestEntries[index].kilograms));
+        harvestChart.appendChild(circle);
       });
       const linePath = points.map(function (point, index) {
         return (index === 0 ? "M " : "L ") + point.x.toFixed(1) + " " + point.y.toFixed(1);
@@ -1645,6 +1818,26 @@ document.getElementById("logoutButton").addEventListener("click", async function
         return;
     }
 
+    if (recordType.value === "penjualan" && !editingHarvestRow) {
+        const buyer = document.getElementById("recordName").value.trim();
+        const product = document.getElementById("recordDetail").value.trim();
+        const total = Number(document.getElementById("recordAmount").value.replace(/[^0-9]/g, ""));
+        if (!buyer || !product || !total) { showToast("Lengkapi pembeli, produk, dan total penjualan."); return; }
+        try {
+            const harvestResponse = await fetch("/hasil-panen", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+            const harvestResult = await harvestResponse.json();
+            const harvest = (harvestResult.data || [])[0];
+            if (!harvest) { showToast("Tambahkan hasil panen terlebih dahulu sebelum mencatat penjualan."); return; }
+            const response = await fetch("/penjualan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(harvest.id_panen), tanggal_penjualan: new Date().toISOString().slice(0, 10), jumlah_kg: Number(harvest.jumlah_kg || 1), harga_per_kg: total / Number(harvest.jumlah_kg || 1), total_harga: total, status: "Selesai", keterangan: buyer + " - " + product }) });
+            const result = await response.json();
+            if (!response.ok || result.status !== "success") { showToast("Gagal menyimpan penjualan ke database."); return; }
+            form.reset(); setFormLabels(); modalBackdrop.classList.remove("open");
+            await loadSalesAndDistribution();
+            showToast("Penjualan berhasil disimpan ke database.");
+        } catch (error) { console.error(error); showToast("Tidak dapat terhubung ke server."); }
+        return;
+    }
+
     // Proses lama untuk jenis data selain hasil panen
     const values = [
         document.getElementById("recordName").value.trim(),
@@ -1773,6 +1966,11 @@ await loadHarvestRecords();
 
   checkLoginSession();
   renderRecords();
+  loadSalesAndDistribution();
+  loadDatabaseSources();
+  migrateLocalSales();
+  loadDashboardSummary();
+  loadRecentActivities();
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
