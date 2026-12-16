@@ -14,9 +14,26 @@ class PetaniController extends ResourceController
         $this->petaniModel = new PetaniModel();
     }
 
+    private function hasAdminAccess(): bool
+    {
+        return session()->get('logged_in') && session()->get('role') === 'admin';
+    }
+
+    private function denyNonAdmin()
+    {
+        return $this->response->setStatusCode(403)->setJSON([
+            'status' => 'error',
+            'message' => 'Akses hanya tersedia untuk Admin.'
+        ]);
+    }
+
     // Menampilkan data petani
     public function index()
     {
+        if (!$this->hasAdminAccess()) {
+            return $this->denyNonAdmin();
+        }
+
         $data = $this->petaniModel
             ->select('petani.*, users.email')
             ->join('users', 'users.id_user = petani.id_user')
@@ -31,6 +48,10 @@ class PetaniController extends ResourceController
     // Menambahkan data petani
     public function store()
     {
+        if (!$this->hasAdminAccess()) {
+            return $this->denyNonAdmin();
+        }
+
         $data = $this->request->getJSON(true) ?? $this->request->getPost();
 
         $rules = [
@@ -62,6 +83,10 @@ class PetaniController extends ResourceController
     // Mengubah data petani
     public function update($id = null)
     {
+        if (!$this->hasAdminAccess()) {
+            return $this->denyNonAdmin();
+        }
+
         $petani = $this->petaniModel->find($id);
 
         if (!$petani) {
@@ -100,12 +125,8 @@ class PetaniController extends ResourceController
 // Menghapus akun dan profil petani
 public function delete($id = null)
 {
-    // Hanya Admin yang boleh menghapus anggota
-    if (!session()->get('logged_in') || session()->get('role') !== 'admin') {
-        return $this->response->setStatusCode(403)->setJSON([
-            'status' => 'error',
-            'message' => 'Akses hanya tersedia untuk Admin.'
-        ]);
+    if (!$this->hasAdminAccess()) {
+        return $this->denyNonAdmin();
     }
 
     $petani = $this->petaniModel->find($id);
@@ -176,12 +197,8 @@ public function delete($id = null)
 // Menambahkan akun dan profil petani melalui Admin
 public function storeByAdmin()
 {
-    // Pastikan hanya Admin yang dapat menjalankan proses ini
-    if (!session()->get('logged_in') || session()->get('role') !== 'admin') {
-        return $this->response->setStatusCode(403)->setJSON([
-            'status' => 'error',
-            'message' => 'Akses hanya tersedia untuk Admin.'
-        ]);
+    if (!$this->hasAdminAccess()) {
+        return $this->denyNonAdmin();
     }
 
     $data = $this->request->getJSON(true) ?? $this->request->getPost();

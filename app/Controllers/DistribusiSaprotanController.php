@@ -23,6 +23,13 @@ class DistribusiSaprotanController extends ResourceController
             ->join('produk', 'produk.id_produk = distribusi_saprotan.id_produk')
             ->findAll();
 
+        if (!session()->get('logged_in') || session()->get('role') !== 'admin') {
+            foreach ($data as &$record) {
+                unset($record['id_petani'], $record['nama_petani']);
+            }
+            unset($record);
+        }
+
         return $this->respond([
             'status' => 'success',
             'data' => $data

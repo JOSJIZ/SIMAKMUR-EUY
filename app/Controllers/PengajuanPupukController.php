@@ -23,6 +23,19 @@ class PengajuanPupukController extends ResourceController
             ->join('produk', 'produk.id_produk = pengajuan_pupuk.id_produk')
             ->findAll();
 
+        if (!session()->get('logged_in') || session()->get('role') !== 'admin') {
+            foreach ($data as &$record) {
+                unset(
+                    $record['id_petani'],
+                    $record['nama_petani'],
+                    $record['dokumen_ktp'],
+                    $record['alasan'],
+                    $record['catatan_admin']
+                );
+            }
+            unset($record);
+        }
+
         return $this->respond([
             'status' => 'success',
             'data' => $data

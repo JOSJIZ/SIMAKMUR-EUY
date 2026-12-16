@@ -22,6 +22,13 @@ class HasilPanenController extends BaseController
             ->join('petani', 'petani.id_petani = hasil_panen.id_petani')
             ->findAll();
 
+        if (!session()->get('logged_in') || session()->get('role') !== 'admin') {
+            foreach ($data as &$record) {
+                unset($record['id_petani'], $record['nama_petani']);
+            }
+            unset($record);
+        }
+
         return $this->response->setJSON([
             'status' => 'success',
             'data'   => $data

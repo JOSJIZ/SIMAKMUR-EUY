@@ -7,6 +7,9 @@
   <meta name="description" content="AGROHUB — Pusat Informasi dan Pemasaran Hasil Pertanian. Kelola anggota, harga, panen, penjualan, laporan, dan distribusi secara lebih mudah.">
   <meta name="application-name" content="AGROHUB">
   <link rel="icon" type="image/x-icon" href="<?= base_url('favicon.ico') ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <title>AGROHUB — Pusat Informasi & Pemasaran Pertanian</title>
   <link rel="stylesheet" href="<?= base_url('css/style.css') ?>">
 </head>
@@ -29,6 +32,13 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></symbol>
   </svg>
 
+  <dialog class="welcome-dialog" id="welcomeDialog" aria-labelledby="welcomeDialogTitle">
+    <span class="eyebrow">SELAMAT DATANG</span>
+    <h2 id="welcomeDialogTitle">Selamat datang di AGROHUB</h2>
+    <p>Temukan informasi harga, catat hasil panen, dan ikuti distribusi sarana pertanian dalam satu ruang digital.</p>
+    <button class="primary-button" id="welcomeDialogClose" type="button">Mulai menjelajah <svg><use href="#i-arrow"/></svg></button>
+  </dialog>
+
   <section class="landing-screen" id="landingScreen">
     <header class="landing-nav">
       <a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a>
@@ -44,15 +54,7 @@
           <h1>Panen lebih baik.<br><em>Hidup lebih sejahtera.</em></h1>
           <p class="landing-description">Ruang digital untuk petani dan koperasi: dapatkan informasi harga, catat hasil panen, dan jangkau pasar dengan lebih mudah.</p>
           <button class="landing-start landing-start-large" type="button" data-start>Mulai sekarang <svg><use href="#i-arrow"/></svg></button>
-          <div class="landing-trust"><div class="avatar-stack"><span>🌾</span><span>👩🏽‍🌾</span><span>👨🏽‍🌾</span></div><span><strong>Ruang tumbuh untuk semua</strong><small>Petani · Koperasi · Pasar</small></span></div>
-        </div>
-        <div class="landing-floating-garden" aria-hidden="true">
-          <span class="landing-orbit orbit-corn">🌽</span>
-          <span class="landing-orbit orbit-tomato">🍅</span>
-          <span class="landing-orbit orbit-carrot">🥕</span>
-          <span class="landing-orbit orbit-leaf">🌿</span>
-          <span class="garden-spark garden-spark-one">✦</span>
-          <span class="garden-spark garden-spark-two">✦</span>
+          <div class="landing-trust"><div class="avatar-stack"><span>PT</span><span>KT</span><span>AH</span></div><span><strong>Ruang tumbuh untuk semua</strong><small>Petani · Koperasi · Pasar</small></span></div>
         </div>
         <div class="landing-photo-note"><span class="photo-pulse"></span> Dari lahan, untuk masa depan</div>
         <div class="landing-scroll">JELAJAHI AGROHUB <span></span></div>
@@ -60,9 +62,9 @@
       <section class="landing-features" id="landingFeatures">
         <div class="landing-section-title"><span class="eyebrow">SEMUA DALAM SATU TEMPAT</span><h2>Ekosistem yang tumbuh bersama Anda.</h2><p>Dari benih ditanam hingga hasil panen menemukan pembelinya.</p></div>
         <div class="feature-photo-grid" id="landingPhotos">
-          <article class="feature-photo feature-photo-one"><div><span>01 · INFORMASI</span><h3>Harga pasar lebih transparan.</h3><p>Ambil keputusan dengan informasi komoditas terkini.</p></div></article>
-          <article class="feature-photo feature-photo-two"><div><span>02 · KOPERASI</span><h3>Catatan panen lebih rapi.</h3><p>Kelola hasil, transaksi, dan laporan dalam satu alur.</p></div></article>
-          <article class="feature-photo feature-photo-three"><div><span>03 · PERTANIAN LESTARI</span><h3>Distribusi input ramah bumi.</h3><p>Temukan pupuk serta pestisida nabati yang tidak beracun.</p></div></article>
+          <article class="feature-photo feature-photo-one"><div><span>01 · HASIL PANEN</span><h3>Panen segar, nilai lebih jelas.</h3><p>Ambil keputusan dengan informasi komoditas yang lebih transparan.</p></div></article>
+          <article class="feature-photo feature-photo-two"><div><span>02 · KOMODITAS LOKAL</span><h3>Dari kebun menuju pasar.</h3><p>Catat hasil dan hubungkan panen dengan peluang penjualan.</p></div></article>
+          <article class="feature-photo feature-photo-three"><div><span>03 · PERTANIAN BERKELANJUTAN</span><h3>Merawat tanah, menjaga masa depan.</h3><p>Dukung praktik pertanian yang lebih sehat dan berkelanjutan.</p></div></article>
         </div>
       </section>
       <footer class="landing-footer"><a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a><span>© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</span></footer>
@@ -118,18 +120,20 @@
       <div class="nav-label">Menu utama</div>
       <nav class="nav-list" aria-label="Navigasi utama">
         <a class="nav-link active" href="#overview"><svg><use href="#i-grid"/></svg><span>Ringkasan</span></a>
-        <a class="nav-link" id="databaseNavLink" href="#database" hidden><svg><use href="#i-box"/></svg><span>Database</span></a>
-        <a class="nav-link" href="#anggota"><svg><use href="#i-users"/></svg><span>Data Anggota</span></a>
+        <a class="nav-link" id="memberNavLink" href="#anggota" hidden><svg><use href="#i-users"/></svg><span>Data Anggota</span></a>
         <a class="nav-link" href="#harga"><svg><use href="#i-tag"/></svg><span>Informasi Harga</span></a>
         <a class="nav-link" href="#panen"><svg><use href="#i-basket"/></svg><span>Hasil Panen</span></a>
-        <a class="nav-link" href="#penjualan"><svg><use href="#i-cart"/></svg><span>Penjualan</span></a>
-        <a class="nav-link" href="#laporan"><svg><use href="#i-chart"/></svg><span>Laporan Koperasi</span></a>
-        <a class="nav-link" href="#distribusi"><svg><use href="#i-box"/></svg><span>Distribusi Saprotan</span></a>
-        <a class="nav-link" href="#pupuk-gratis"><svg><use href="#i-leaf"/></svg><span>Pupuk Gratis</span></a>
-        <a class="nav-link" id="profileNavLink" href="#profilSaya">
-  <svg><use href="#i-users"/></svg>
-  <span>Profil Saya</span>
-</a>
+        <details class="nav-group" id="moreNavigation">
+          <summary class="nav-more-toggle"><svg><use href="#i-menu"/></svg><span>Lainnya</span><svg class="nav-more-chevron"><use href="#i-arrow"/></svg></summary>
+          <div class="nav-sublist">
+            <a class="nav-link" href="#penjualan"><svg><use href="#i-cart"/></svg><span>Penjualan</span></a>
+            <a class="nav-link" href="#laporan"><svg><use href="#i-chart"/></svg><span>Laporan Koperasi</span></a>
+            <a class="nav-link" href="#distribusi"><svg><use href="#i-box"/></svg><span>Distribusi Saprotan</span></a>
+            <a class="nav-link" href="#pupuk-gratis"><svg><use href="#i-leaf"/></svg><span>Pupuk Gratis</span></a>
+            <a class="nav-link" id="databaseNavLink" href="#database" hidden><svg><use href="#i-box"/></svg><span>Database</span></a>
+            <a class="nav-link" id="profileNavLink" href="#profilSaya" hidden><svg><use href="#i-users"/></svg><span>Profil Saya</span></a>
+          </div>
+        </details>
       </nav>
       <div class="sidebar-bottom">
         <div class="eco-card">
@@ -166,25 +170,41 @@
             <div class="date-chip"><svg><use href="#i-calendar"/></svg> <span id="welcomePeriod">Periode</span></div>
           </div>
 
-          <div class="hero">
+          <div class="hero" id="homeHero">
+            <div class="hero-slides" aria-hidden="true">
+              <img class="hero-slide hero-slide-government is-active" src="<?= base_url('images/agrohub-lahan-pemerintah.jpg') ?>" alt="">
+              <img class="hero-slide hero-slide-pointing" src="<?= base_url('images/agrohub-petani.jpg') ?>" alt="">
+              <img class="hero-slide" src="<?= base_url('images/agrohub-achievement-harvest.jpg') ?>" alt="">
+              <img class="hero-slide" src="<?= base_url('images/agrohub-achievement-rice.jpg') ?>" alt="">
+              <img class="hero-slide" src="<?= base_url('images/agrohub-achievement-market.jpg') ?>" alt="">
+            </div>
             <div class="hero-copy">
-              <span class="hero-tag"><span></span> BERTANI LEBIH MAJU, BERSAMA LEBIH KUAT</span>
               <h2>Hasil bumi terbaik, langsung dari tangan petani.</h2>
               <p>Kelola koperasi, pantau harga, dan hubungkan panen anggota ke pasar dalam satu tempat.</p>
               <a class="hero-link" href="#harga">Jelajahi harga komoditas <svg><use href="#i-arrow"/></svg></a>
             </div>
-            <div class="hero-art" aria-hidden="true">
-              <svg viewBox="0 0 240 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 148c43-34 75-36 120-7 33-34 71-45 120-22v61H0v-32Z" fill="#A9CA75" opacity=".8"/>
-                <path d="M0 166c55-33 86-27 128-7 32-19 71-29 112-14v35H0v-14Z" fill="#D7ED9F" opacity=".82"/>
-                <path d="M104 149c-2-41 4-74 17-105" stroke="#E4EFCB" stroke-width="5" stroke-linecap="round"/>
-                <path d="M120 89c-38-2-54-17-55-39 25-2 48 10 55 39Zm3-23c2-29 19-45 42-46 2 25-14 43-42 46Zm-8 49c-32 1-48-11-53-31 22-4 43 7 53 31Zm7-23c4-26 20-40 41-41 0 21-14 37-41 41Z" fill="#D1E6A2"/>
-                <path d="M173 159c-1-30 4-54 13-76" stroke="#DDEBC1" stroke-width="4" stroke-linecap="round"/>
-                <path d="M185 116c-25-2-36-12-37-28 17-2 32 7 37 28Zm2-16c2-21 14-32 31-33 1 18-11 31-31 33Zm-5 39c-23 1-35-8-39-22 16-3 31 5 39 22Z" fill="#B7D18A"/>
-                <circle cx="122" cy="144" r="8" fill="#F0BE5E"/><circle cx="183" cy="151" r="6" fill="#F0BE5E"/>
-              </svg>
+            <div class="hero-slide-indicators" aria-hidden="true">
+              <span class="is-active"></span><span></span><span></span><span></span><span></span>
             </div>
           </div>
+
+          <section class="achievement-section" aria-labelledby="achievementTitle">
+            <div class="achievement-heading"><div><span class="eyebrow">ARAH BERSAMA</span><h2 id="achievementTitle">Masa depan tani dibangun dari kerja nyata.</h2><p>Ini beberapa hal yang sedang kami upayakan bersama petani.</p></div></div>
+            <div class="achievement-grid">
+              <article class="achievement-card achievement-card-feature">
+                <img src="<?= base_url('images/agrohub-achievement-harvest.jpg') ?>" alt="Petani mengumpulkan hasil panen di kebun" loading="lazy">
+                <div class="achievement-copy"><span class="achievement-label">TARGET KEMITRAAN</span><h3>Menjadi distributor pemerintah terbaik</h3><p>Penyaluran bantuan tani yang transparan, tepat waktu, dan tepat sasaran.</p><a class="achievement-credit" href="https://unsplash.com/photos/man-in-gray-hoodie-and-black-pants-holding-brown-cardboard-box-xDwEa2kaeJA" target="_blank" rel="noopener noreferrer">Foto: Tim Mossholder · Unsplash</a></div>
+              </article>
+              <article class="achievement-card">
+                <img src="<?= base_url('images/agrohub-achievement-rice.jpg') ?>" alt="Petani sedang memanen padi" loading="lazy">
+                <div class="achievement-copy"><span class="achievement-label">PETANI BERDAYA</span><h3>Panen bernilai, petani mandiri</h3><p>Membuka ruang tawar yang lebih kuat.</p><a class="achievement-credit" href="https://unsplash.com/photos/woman-harvesting-rice-5NGTf4oD8RA" target="_blank" rel="noopener noreferrer">Foto: Nandhu Kumar · Unsplash</a></div>
+              </article>
+              <article class="achievement-card">
+                <img src="<?= base_url('images/agrohub-achievement-market.jpg') ?>" alt="Beragam hasil tani segar di pasar" loading="lazy">
+                <div class="achievement-copy"><span class="achievement-label">AKSES PASAR</span><h3>Hasil tani sampai lebih jauh</h3><p>Menghubungkan kebun, koperasi, dan pasar.</p><a class="achievement-credit" href="https://unsplash.com/photos/fresh-vegetables-on-market-stall-Zaiuy5dKeCk" target="_blank" rel="noopener noreferrer">Foto: Shelley Pauls · Unsplash</a></div>
+              </article>
+            </div>
+          </section>
 
           <div class="stats-grid">
             <article class="stat-card"><div class="stat-top"><span class="stat-label">Total Anggota</span><span class="stat-icon tone-green"><svg><use href="#i-users"/></svg></span></div><div class="stat-number">248</div><div class="stat-foot"><span class="up">↑ 12 anggota</span> dari bulan lalu</div></article>
@@ -212,7 +232,7 @@
             <article class="panel">
               <div class="panel-head"><div><h3>Aktivitas Terkini</h3><p>Pergerakan terbaru di koperasi</p></div><button class="text-link" type="button" data-toast="Semua aktivitas terbaru sudah ditampilkan.">Lihat semua</button></div>
               <div class="activity-list">
-                <div class="activity-item"><span class="activity-symbol tone-green"><svg><use href="#i-users"/></svg></span><div class="activity-copy"><strong>Anggota baru bergabung</strong><p>Rudi Hartono · Desa Cibiru</p></div><span class="activity-time">09.42</span></div>
+                <div class="activity-item"><span class="activity-symbol tone-green"><svg><use href="#i-users"/></svg></span><div class="activity-copy"><strong>Anggota baru bergabung</strong><p>Keanggotaan koperasi diperbarui</p></div><span class="activity-time">09.42</span></div>
                 <div class="activity-item"><span class="activity-symbol tone-yellow"><svg><use href="#i-basket"/></svg></span><div class="activity-copy"><strong>Catatan panen ditambahkan</strong><p>Jagung manis · 450 kg</p></div><span class="activity-time">08.16</span></div>
                 <div class="activity-item"><span class="activity-symbol tone-blue"><svg><use href="#i-cart"/></svg></span><div class="activity-copy"><strong>Pesanan berhasil dikirim</strong><p>Pasar Induk Caringin · 1,2 ton</p></div><span class="activity-time">Kemarin</span></div>
                 <div class="activity-item"><span class="activity-symbol tone-purple"><svg><use href="#i-box"/></svg></span><div class="activity-copy"><strong>Distribusi pupuk organik</strong><p>12 pesanan siap diambil</p></div><span class="activity-time">Kemarin</span></div>
@@ -281,7 +301,7 @@
         </section>
 
        
-<section id="anggota">
+<section id="anggota" hidden>
   <div class="section-heading">
     <div>
       <h2>Data Anggota</h2>
@@ -319,10 +339,10 @@
         <section id="harga">
           <div class="section-heading"><div><h2>Informasi Harga Komoditas</h2><p>Harga acuan pasar hari ini · Diperbarui pukul 08.00 WIB</p></div><div class="heading-actions"><button class="text-link admin-only" id="editPricesButton" type="button" hidden>Ubah harga</button><button class="text-link" type="button" data-toast="Harga komoditas diperbarui setiap hari kerja.">Semua harga →</button></div></div>
           <div class="price-grid" data-searchable>
-            <article class="price-card" data-crop="Cabai Merah"><div class="price-title"><span class="crop-icon">🌶️</span><span><strong>Cabai Merah</strong><small>per kilogram</small></span></div><div class="price-value">Rp 38.500</div><div class="price-change up">↑ 5,2% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Tomat"><div class="price-title"><span class="crop-icon" style="background:#fff5e6">🍅</span><span><strong>Tomat</strong><small>per kilogram</small></span></div><div class="price-value">Rp 12.000</div><div class="price-change down">↓ 2,1% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Jagung Manis"><div class="price-title"><span class="crop-icon" style="background:#fff7df">🌽</span><span><strong>Jagung Manis</strong><small>per kilogram</small></span></div><div class="price-value">Rp 8.500</div><div class="price-change up">↑ 1,8% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Sayur Pakcoy"><div class="price-title"><span class="crop-icon" style="background:#f5f2e7">🥬</span><span><strong>Sayur Pakcoy</strong><small>per kilogram</small></span></div><div class="price-value">Rp 9.000</div><div class="price-change up">↑ 3,4% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
+            <article class="price-card" data-crop="Cabai Merah"><div class="price-title"><span class="crop-icon"><img src="<?= base_url('images/agrohub-chili.jpg') ?>" alt="" loading="lazy"></span><span><strong>Cabai Merah</strong><small>per kilogram</small></span></div><div class="price-value">Rp 38.500</div><div class="price-change up">↑ 5,2% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
+            <article class="price-card" data-crop="Tomat"><div class="price-title"><span class="crop-icon crop-icon-tomato"><img src="<?= base_url('images/agrohub-tomat.jpg') ?>" alt="" loading="lazy"></span><span><strong>Tomat</strong><small>per kilogram</small></span></div><div class="price-value">Rp 12.000</div><div class="price-change down">↓ 2,1% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
+            <article class="price-card" data-crop="Jagung Manis"><div class="price-title"><span class="crop-icon crop-icon-corn"><img src="<?= base_url('images/agrohub-jagung.jpg') ?>" alt="" loading="lazy"></span><span><strong>Jagung Manis</strong><small>per kilogram</small></span></div><div class="price-value">Rp 8.500</div><div class="price-change up">↑ 1,8% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
+            <article class="price-card" data-crop="Sayur Pakcoy"><div class="price-title"><span class="crop-icon crop-icon-leaf"><img src="<?= base_url('images/agrohub-achievement-market.jpg') ?>" alt="" loading="lazy"></span><span><strong>Sayur Pakcoy</strong><small>per kilogram</small></span></div><div class="price-value">Rp 9.000</div><div class="price-change up">↑ 3,4% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
           </div>
         </section>
 
@@ -331,9 +351,9 @@
           <div class="panel data-panel"><div class="table-wrap"><table data-searchable>
             <thead><tr><th>Tanggal</th><th>Nama anggota</th><th>Komoditas</th><th>Jumlah</th><th>Kualitas</th><th>Status</th><th class="admin-only" hidden>Aksi</th></tr></thead>
             <tbody>
-              <tr data-seed-harvest="harvest-1"><td>18 Jun 2025</td><td><strong>Rudi Hartono</strong></td><td>Jagung manis</td><td>450 kg</td><td>Grade A</td><td><span class="status good">Tercatat</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
-              <tr data-seed-harvest="harvest-2"><td>18 Jun 2025</td><td><strong>Nur Wulandari</strong></td><td>Cabai merah</td><td>180 kg</td><td>Grade A</td><td><span class="status good">Tercatat</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
-              <tr data-seed-harvest="harvest-3"><td>17 Jun 2025</td><td><strong>Agus Setiawan</strong></td><td>Tomat</td><td>320 kg</td><td>Grade B</td><td><span class="status info">Menunggu sortir</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
+              <tr data-seed-harvest="harvest-1"><td>18 Jun 2025</td><td><strong>Anggota</strong></td><td>Jagung manis</td><td>450 kg</td><td>Grade A</td><td><span class="status good">Tercatat</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
+              <tr data-seed-harvest="harvest-2"><td>18 Jun 2025</td><td><strong>Anggota</strong></td><td>Cabai merah</td><td>180 kg</td><td>Grade A</td><td><span class="status good">Tercatat</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
+              <tr data-seed-harvest="harvest-3"><td>17 Jun 2025</td><td><strong>Anggota</strong></td><td>Tomat</td><td>320 kg</td><td>Grade B</td><td><span class="status info">Menunggu sortir</span></td><td class="admin-only" hidden><button type="button" class="row-edit-button" data-edit-harvest>Ubah</button></td></tr>
             </tbody>
           </table></div></div>
         </section>
@@ -375,15 +395,15 @@
         <section id="distribusi">
           <div class="section-heading"><div><h2>Distribusi Pupuk & Pestisida Alami</h2><p>Saprotan yang lebih ramah lingkungan, terdata dan siap didistribusikan.</p></div><button class="text-link admin-only" type="button" data-open-modal="distribusi" hidden>+ Catat distribusi</button></div>
           <div class="supply-grid" data-searchable>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art">🌱</div><div class="supply-copy"><strong>Pupuk Kompos Organik</strong><p>Kompos fermentasi alami, membantu memperbaiki struktur tanah.</p><div class="stock-row"><span>Stok tersedia</span><strong>86 karung</strong></div><div class="stock-track"><span style="width:72%"></span></div></div></div></article>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art" style="background:#fff4e5">🪴</div><div class="supply-copy"><strong>Pupuk Hayati Cair</strong><p>Mikroorganisme baik untuk mendukung pertumbuhan tanaman.</p><div class="stock-row"><span>Stok tersedia</span><strong>42 botol</strong></div><div class="stock-track"><span style="width:48%"></span></div></div></div></article>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art" style="background:#eef3e8">🍃</div><div class="supply-copy"><strong>Pestisida Nabati</strong><p>Ekstrak tumbuhan, pilihan pengendalian hama yang tidak beracun.</p><div class="stock-row"><span>Stok tersedia</span><strong>28 botol</strong></div><div class="stock-track"><span style="width:33%"></span></div></div></div></article>
+            <article class="supply-tile"><div class="supply-card"><div class="supply-art"><img src="<?= base_url('images/agrohub-achievement-harvest.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pupuk Kompos Organik</strong><p>Kompos fermentasi alami, membantu memperbaiki struktur tanah.</p><div class="stock-row"><span>Stok tersedia</span><strong>86 karung</strong></div><div class="stock-track"><span style="width:72%"></span></div></div></div></article>
+            <article class="supply-tile"><div class="supply-card"><div class="supply-art supply-art-gold"><img src="<?= base_url('images/agrohub-jagung.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pupuk Hayati Cair</strong><p>Mikroorganisme baik untuk mendukung pertumbuhan tanaman.</p><div class="stock-row"><span>Stok tersedia</span><strong>42 botol</strong></div><div class="stock-track"><span style="width:48%"></span></div></div></div></article>
+            <article class="supply-tile"><div class="supply-card"><div class="supply-art supply-art-soft"><img src="<?= base_url('images/agrohub-wortel.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pestisida Nabati</strong><p>Ekstrak tumbuhan, pilihan pengendalian hama yang tidak beracun.</p><div class="stock-row"><span>Stok tersedia</span><strong>28 botol</strong></div><div class="stock-track"><span style="width:33%"></span></div></div></div></article>
           </div>
           <div class="panel data-panel" style="margin-top:14px"><div class="table-wrap"><table data-searchable>
             <thead><tr><th>Tanggal</th><th>Nama anggota</th><th>Produk saprotan</th><th>Jumlah</th><th>Status distribusi</th></tr></thead>
             <tbody>
-              <tr><td>18 Jun 2025</td><td><strong>Rudi Hartono</strong></td><td>Pupuk kompos organik</td><td>4 karung</td><td><span class="status pending">Siap diambil</span></td></tr>
-              <tr><td>17 Jun 2025</td><td><strong>Nur Wulandari</strong></td><td>Pestisida nabati</td><td>2 botol</td><td><span class="status good">Tersalurkan</span></td></tr>
+              <tr><td>18 Jun 2025</td><td><strong>Anggota</strong></td><td>Pupuk kompos organik</td><td>4 karung</td><td><span class="status pending">Siap diambil</span></td></tr>
+              <tr><td>17 Jun 2025</td><td><strong>Anggota</strong></td><td>Pestisida nabati</td><td>2 botol</td><td><span class="status good">Tersalurkan</span></td></tr>
             </tbody>
           </table></div></div>
         </section>
@@ -392,7 +412,7 @@
           <div class="section-heading"><div><h2>Program Pupuk Gratis</h2><p>Ajukan bantuan pupuk alami untuk mendukung usaha tani anggota.</p></div></div>
           <div class="aid-hero">
             <div class="aid-hero-copy"><span class="aid-eyebrow">PROGRAM BANTUAN AGROHUB</span><h3>Tumbuh sehat, tanpa biaya pupuk.</h3><p>Petani dapat mengajukan kompos organik atau pupuk hayati. Setiap permohonan ditinjau dan diputuskan oleh admin.</p><span class="aid-review-tag"><svg><use href="#i-users"/></svg> Persetujuan akhir oleh admin</span></div>
-            <div class="aid-hero-art" aria-hidden="true"><span>🌱</span><span>🪴</span><span>🌿</span></div>
+            <div class="aid-hero-art" aria-hidden="true"></div>
           </div>
           <div class="aid-info-grid">
             <article class="aid-qualification panel"><span class="eyebrow">INFORMASI KUALIFIKASI</span><h3>Siapkan informasi berikut</h3><p>Kualifikasi ini menjadi bahan pertimbangan admin, bukan keputusan otomatis.</p>
@@ -400,7 +420,7 @@
               <div class="aid-privacy">Mode demo: jangan unggah KTP atau data pribadi asli. Rincian permohonan tersimpan di browser ini; foto KTP hanya di memori sementara dan tidak dikirim ke server.</div>
             </article>
             <div class="aid-form-column">
-              <div class="aid-guest panel" id="fertilizerGuestNotice" hidden><div class="aid-lock">🔒</div><h3>Masuk sebagai petani untuk mengajukan</h3><p>Pengajuan bantuan tersedia untuk akun petani yang sudah masuk.</p><button class="primary-button" type="button" data-open-auth="login">Masuk / daftar sebagai petani</button></div>
+              <div class="aid-guest panel" id="fertilizerGuestNotice" hidden><div class="aid-lock"><svg><use href="#i-box"/></svg></div><h3>Masuk sebagai petani untuk mengajukan</h3><p>Pengajuan bantuan tersedia untuk akun petani yang sudah masuk.</p><button class="primary-button" type="button" data-open-auth="login">Masuk / daftar sebagai petani</button></div>
               <form class="aid-form panel" id="freeFertilizerForm" hidden>
                 <div class="aid-form-heading"><div><span class="eyebrow">FORMULIR PENGAJUAN</span><h3>Data permohonan</h3></div><span class="status info">Perlu konfirmasi admin</span></div>
                 <div class="aid-fields">

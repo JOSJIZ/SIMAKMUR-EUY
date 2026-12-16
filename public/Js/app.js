@@ -25,6 +25,28 @@
   let reviewingAidId = null;
   let currentUser = null;
   let remoteDatabaseData = [];
+  const homeHeroSlides = Array.from(document.querySelectorAll("#homeHero .hero-slide"));
+  const homeHeroIndicators = Array.from(document.querySelectorAll("#homeHero .hero-slide-indicators span"));
+  let activeHeroSlide = 0;
+  const welcomeDialog = document.getElementById("welcomeDialog");
+
+  welcomeDialog.addEventListener("close", function () {
+    sessionStorage.setItem("agrohub.welcome-seen", "1");
+  });
+  document.getElementById("welcomeDialogClose").addEventListener("click", function () {
+    welcomeDialog.close();
+  });
+  if (!sessionStorage.getItem("agrohub.welcome-seen")) welcomeDialog.showModal();
+
+  if (homeHeroSlides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.setInterval(function () {
+      homeHeroSlides[activeHeroSlide].classList.remove("is-active");
+      homeHeroIndicators[activeHeroSlide].classList.remove("is-active");
+      activeHeroSlide = (activeHeroSlide + 1) % homeHeroSlides.length;
+      homeHeroSlides[activeHeroSlide].classList.add("is-active");
+      homeHeroIndicators[activeHeroSlide].classList.add("is-active");
+    }, 5000);
+  }
 
   function showToast(message) {
     toast.textContent = message;
@@ -297,6 +319,13 @@
     document.getElementById("logoutButton").hidden = false;
     document.getElementById("addRecordButton").hidden = role !== "admin";
     document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = role !== "admin"; });
+    const canViewMembers = role === "admin";
+    document.getElementById("memberNavLink").hidden = !canViewMembers;
+    document.getElementById("anggota").hidden = !canViewMembers;
+    if (!canViewMembers) {
+      document.getElementById("membersTableBody").replaceChildren();
+      document.getElementById("recordFarmer").replaceChildren();
+    }
     // Profil Saya hanya tersedia untuk akun petani
     document.getElementById("profileNavLink").hidden = role !== "petani";
     document.getElementById("profilSaya").hidden = role !== "petani";
@@ -304,6 +333,10 @@
     closeAuth();
     renderRecords();
     renderAidApplications();
+    if (!canViewMembers) {
+      redactMemberNames();
+      renderRecentActivities();
+    }
 
     if (role === "admin") {
       loadMembers();
@@ -323,11 +356,17 @@
     document.getElementById("profileRole").textContent = "Mode lihat saja";
     updateWelcome("");
     document.querySelectorAll(".admin-only").forEach(function (item) { item.hidden = true; });
+    document.getElementById("memberNavLink").hidden = true;
+    document.getElementById("anggota").hidden = true;
+    document.getElementById("membersTableBody").replaceChildren();
+    document.getElementById("recordFarmer").replaceChildren();
     // Sembunyikan Profil Saya ketika belum login
     document.getElementById("profileNavLink").hidden = true;
     document.getElementById("profilSaya").hidden = true;
     renderDatabase();
     renderAidApplications();
+    redactMemberNames();
+    renderRecentActivities();
   }
 
   function canManage() {
@@ -344,10 +383,11 @@
 
   function updateWelcome(name) {
     const now = new Date();
-    const dateText = now.toLocaleDateString("id-ID", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
-    const period = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-    const hour = now.getHours();
-    const greeting = hour < 11 ? "Selamat pagi" : (hour < 15 ? "Selamat siang" : (hour < 18 ? "Selamat sore" : "Selamat malam"));
+    const timeZone = "Asia/Jakarta";
+    const dateText = now.toLocaleDateString("id-ID", { timeZone: timeZone, weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+    const period = now.toLocaleDateString("id-ID", { timeZone: timeZone, month: "long", year: "numeric" });
+    const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timeZone, hour: "2-digit", hourCycle: "h23" }).format(now));
+    const greeting = hour < 5 ? "Selamat dini hari" : (hour < 11 ? "Selamat pagi" : (hour < 15 ? "Selamat siang" : (hour < 18 ? "Selamat sore" : "Selamat malam")));
     const dateNode = document.getElementById("welcomeDate") || document.querySelector(".welcome-row .eyebrow");
     const greetingNode = document.getElementById("welcomeGreeting") || document.querySelector(".welcome-row h2");
     const periodNode = document.getElementById("welcomePeriod");
@@ -374,6 +414,15 @@
       entry.querySelector("p").textContent = item.detail;
       entry.querySelector(".activity-time").textContent = item.time;
       list.appendChild(entry);
+    });
+  }
+
+  function redactMemberNames() {
+    document.querySelectorAll("#panen tbody tr, #distribusi tbody tr").forEach(function (row) {
+      if (row.cells[1]) row.cells[1].textContent = "Anggota";
+    });
+    document.querySelectorAll("#penjualan tbody tr").forEach(function (row) {
+      if (row.cells[2]) row.cells[2].textContent = "Pembeli";
     });
   }
 
@@ -488,10 +537,15 @@ function setFormLabels() {
   function renderRecords() {
     const records = readStored(recordStorageKey, []);
     records.forEach(function (record) {
+      const isAdmin = currentUser && currentUser.role === "admin";
+      if (record.type === "anggota" && !isAdmin) return;
       if (document.querySelector('[data-record-id="' + record.id + '"]')) return;
       const sectionId = record.type === "distribusi" ? "distribusi" : record.type;
       const table = document.querySelector("#" + sectionId + " tbody");
-      if (table) table.prepend(makeRecordRow(record));
+      const visibleRecord = !isAdmin && (record.type === "panen" || record.type === "distribusi")
+        ? Object.assign({}, record, { name: "Anggota" })
+        : record;
+      if (table) table.prepend(makeRecordRow(visibleRecord));
     });
 
     const edits = readStored(harvestEditStorageKey, {});
@@ -509,8 +563,8 @@ function setFormLabels() {
 
   async function loadSalesAndDistribution() {
     const requests = [
-      ["/penjualan", "#penjualan tbody", function (item) { return [item.id_penjualan || item.id, item.tanggal_penjualan, item.nama_pembeli || item.nama_petani || "-", item.nama_komoditas || item.keterangan || "-", "Rp " + Number(item.total_harga || 0).toLocaleString("id-ID"), item.status || "Menunggu"]; }],
-      ["/distribusi-saprotan", "#distribusi table tbody", function (item) { return [item.tanggal_distribusi, item.nama_petani || "-", item.nama_produk || "-", item.jumlah, item.status || "Diproses"]; }]
+      ["/penjualan", "#penjualan tbody", function (item) { const isAdmin = currentUser && currentUser.role === "admin"; return [item.id_penjualan || item.id, item.tanggal_penjualan, item.nama_pembeli || (isAdmin ? item.nama_petani : "") || "Pembeli", item.nama_komoditas || item.keterangan || "-", "Rp " + Number(item.total_harga || 0).toLocaleString("id-ID"), item.status || "Menunggu"]; }],
+      ["/distribusi-saprotan", "#distribusi table tbody", function (item) { const isAdmin = currentUser && currentUser.role === "admin"; return [item.tanggal_distribusi, isAdmin ? item.nama_petani || "Anggota" : "Anggota", item.nama_produk || "-", item.jumlah, item.status || "Diproses"]; }]
     ];
     await Promise.all(requests.map(async function (config) {
       try {
@@ -672,6 +726,7 @@ function setFormLabels() {
       if (!list || !response.ok || result.status !== "success") return;
       list.replaceChildren();
       (result.data || []).forEach(function (item) {
+        if ((!currentUser || currentUser.role !== "admin") && item.jenis === "Anggota baru") return;
         const entry = document.createElement("div"); entry.className = "activity-item";
         entry.innerHTML = '<span class="activity-symbol tone-green">•</span><div class="activity-copy"><strong></strong><p></p></div><span class="activity-time"></span>';
         entry.querySelector("strong").textContent = item.jenis;
@@ -846,6 +901,7 @@ function setFormLabels() {
     document.getElementById("databaseNavLink").hidden = !allowed;
     if (!allowed) {
       body.replaceChildren();
+      remoteDatabaseData = [];
       document.getElementById("databaseResultCount").textContent = "Database hanya tersedia untuk Admin.";
       document.getElementById("databaseEmpty").hidden = true;
       return;
@@ -957,6 +1013,10 @@ async function loadMembers() {
     const tbody = document.getElementById("membersTableBody");
 
     if (!tbody) return;
+    if (!currentUser || currentUser.role !== "admin") {
+      tbody.replaceChildren();
+      return;
+    }
 
     tbody.replaceChildren();
 
@@ -977,6 +1037,10 @@ async function loadMembers() {
         });
 
         const result = await response.json();
+        if (!currentUser || currentUser.role !== "admin") {
+            tbody.replaceChildren();
+            return;
+        }
 
         if (!response.ok || result.status !== "success") {
             throw new Error("Gagal mengambil data anggota.");
@@ -1125,6 +1189,11 @@ async function loadMembers() {
 async function loadFarmerOptions() {
     const farmerSelect = document.getElementById("recordFarmer");
 
+    if (!currentUser || currentUser.role !== "admin") {
+        farmerSelect.replaceChildren();
+        return;
+    }
+
     farmerSelect.innerHTML = '<option value="">Memuat data petani...</option>';
 
     try {
@@ -1137,6 +1206,10 @@ async function loadFarmerOptions() {
         });
 
         const result = await response.json();
+        if (!currentUser || currentUser.role !== "admin") {
+            farmerSelect.replaceChildren();
+            return;
+        }
 
         if (!response.ok || result.status !== "success") {
             throw new Error("Gagal mengambil data petani.");
@@ -1214,7 +1287,7 @@ async function loadHarvestRecords() {
 
             const values = [
                 tanggal,
-                panen.nama_petani,
+                currentUser && currentUser.role === "admin" ? panen.nama_petani || "Anggota" : "Anggota",
                 panen.nama_komoditas,
                 Number(panen.jumlah_kg).toLocaleString("id-ID") + " kg",
                 panen.kualitas || "-",
@@ -1626,8 +1699,13 @@ document.getElementById("logoutButton").addEventListener("click", async function
     link.addEventListener("click", function () {
       document.querySelectorAll(".nav-link").forEach(function (item) { item.classList.remove("active"); });
       link.classList.add("active");
+      const navGroup = link.closest(".nav-group");
+      if (navGroup) navGroup.open = false;
       sidebar.classList.remove("open");
     });
+  });
+  document.getElementById("menuToggle").addEventListener("click", function () {
+    sidebar.classList.toggle("open");
   });
   document.querySelectorAll("[data-toast]").forEach(function (button) {
     button.addEventListener("click", function () { showToast(button.dataset.toast); });
@@ -1965,6 +2043,9 @@ await loadHarvestRecords();
   }
 
   checkLoginSession();
+  window.setInterval(function () {
+    updateWelcome(currentUser ? currentUser.name : "");
+  }, 60_000);
   renderRecords();
   loadSalesAndDistribution();
   loadDatabaseSources();
