@@ -66,3 +66,6 @@ $routes->get('me', 'AuthController::me');
 $routes->post('logout', 'AuthController::logout');
 $routes->get('aktivitas-terkini', 'AktivitasController::index');
 $routes->post('akun/nonaktifkan', 'AuthController::deactivateAccount');
+$routes->get('profile/me', 'AuthController::profile');
+$routes->put('profile/me', 'AuthController::updateProfile');
+$routes->delete('account/me', 'AuthController::deleteAccount');
