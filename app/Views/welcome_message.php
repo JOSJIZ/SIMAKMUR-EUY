@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#153d32">
   <meta name="description" content="AGROHUB — Pusat Informasi dan Pemasaran Hasil Pertanian. Kelola anggota, harga, panen, penjualan, laporan, dan distribusi secara lebih mudah.">
   <meta name="application-name" content="AGROHUB">
-  <link rel="icon" type="image/svg+xml" href="<?= base_url('agrohub-icon.svg') ?>">
+  <link rel="icon" type="image/x-icon" href="<?= base_url('favicon.ico') ?>">
   <title>AGROHUB — Pusat Informasi & Pemasaran Pertanian</title>
   <link rel="stylesheet" href="<?= base_url('css/style.css') ?>">
 </head>
@@ -31,7 +31,7 @@
 
   <section class="landing-screen" id="landingScreen">
     <header class="landing-nav">
-      <a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('agrohub-icon.svg') ?>" alt=""></span><span>AGRO<span>HUB</span></span></a>
+      <a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a>
       <nav class="landing-links" aria-label="Navigasi landing"><a href="#landingFeatures">Fitur</a><a href="#landingAbout">Tentang kami</a><a href="#landingPhotos">Cerita petani</a></nav>
       <div class="landing-actions"><button class="landing-login" type="button" data-open-auth="login">Masuk</button><button class="landing-start" type="button" data-start>Mulai <svg><use href="#i-arrow"/></svg></button></div>
     </header>
@@ -65,14 +65,14 @@
           <article class="feature-photo feature-photo-three"><div><span>03 · PERTANIAN LESTARI</span><h3>Distribusi input ramah bumi.</h3><p>Temukan pupuk serta pestisida nabati yang tidak beracun.</p></div></article>
         </div>
       </section>
-      <footer class="landing-footer"><a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="agrohub-icon.svg" alt=""></span><span>AGRO<span>HUB</span></span></a><span>© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</span></footer>
+      <footer class="landing-footer"><a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a><span>© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</span></footer>
     </main>
   </section>
 
   <div class="auth-screen" id="authScreen" aria-hidden="true">
     <div class="auth-image">
       <div class="auth-image-overlay"></div>
-      <a class="landing-brand auth-brand" href="#landingScreen"><span class="brand-mark"><img src="agrohub-icon.svg" alt=""></span><span>AGRO<span>HUB</span></span></a>
+      <a class="landing-brand auth-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a>
       <div class="auth-image-caption"><span class="eyebrow">DARI PETANI, OLEH PETANI</span><h2>Setiap panen punya cerita. Mari tumbuh bersama.</h2><p>Informasi dan kesempatan yang lebih dekat untuk pertanian Indonesia.</p></div>
       <span class="auth-photo-credit">Bertumbuh bersama komunitas tani</span>
     </div>
@@ -112,7 +112,7 @@
   <div class="app" id="dashboardApp" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#overview" aria-label="AGROHUB beranda">
-        <span class="brand-mark"><img src="agrohub-icon.svg" alt=""></span>
+        <span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span>
         <span><span class="brand-name">AGRO<span>HUB</span></span><span class="brand-caption">TUMBUH BERSAMA PETANI</span></span>
       </a>
       <div class="nav-label">Menu utama</div>
@@ -161,9 +161,9 @@
 
       <div class="content">
         <section id="overview">
-          <div class="welcome-row">
-            <div><div class="eyebrow">Rabu, 18 Juni 2025</div><h2>Selamat pagi, Bu Siti! <span aria-hidden="true">🌱</span></h2><p>Berikut perkembangan koperasi dan aktivitas pertanian hari ini.</p></div>
-            <div class="date-chip"><svg><use href="#i-calendar"/></svg> Periode: Juni 2025</div>
+          <div class="welcome-row" data-dynamic-welcome>
+            <div><div class="eyebrow">Rabu, 18 Juni 2025</div><h2>Selamat pagi, Bu Siti!</h2><p>Berikut perkembangan koperasi dan aktivitas pertanian hari ini.</p></div>
+            <div class="date-chip"><svg><use href="#i-calendar"/></svg> <span id="welcomePeriod">Periode</span></div>
           </div>
 
           <div class="hero">
@@ -251,7 +251,7 @@
                   <div class="db-y-labels"><span id="dbAxisTop">—</span><span id="dbAxisHigh">—</span><span id="dbAxisLow">—</span><span>0 kg</span></div>
                   <svg id="dbHarvestChart" viewBox="0 0 420 150" preserveAspectRatio="none" role="img" aria-label="Grafik volume hasil panen terbaru">
                     <defs><linearGradient id="dbArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7eb8ed" stop-opacity=".2"/><stop offset="1" stop-color="#7eb8ed" stop-opacity="0"/></linearGradient></defs>
-                    <path d="M0 20H420M0 55H420M0 90H420M0 125H420" stroke="#303632" stroke-dasharray="3 5"/>
+                    <path d="M0 20H420M0 55H420M0 90H420M0 125H420" stroke="#dfe7e1" stroke-width="1"/>
                     <path id="dbHarvestArea" fill="url(#dbArea)"/>
                     <path id="dbHarvestLine" fill="none" stroke="#86b9e8" stroke-linecap="round" stroke-width="3"/>
                   </svg>
