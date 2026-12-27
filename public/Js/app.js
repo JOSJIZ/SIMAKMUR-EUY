@@ -13,9 +13,7 @@
   const landing = document.getElementById("landingScreen");
   const accountStorageKey = "agrohub.accounts.v1";
   const recordStorageKey = "agrohub.records.v1";
-  const priceStorageKey = "agrohub.prices.v1";
   const harvestEditStorageKey = "agrohub.harvest-edits.v1";
-  const aidStorageKey = "agrohub.fertilizer-applications.v1";
   const ktpDocuments = new Map();
   let toastTimer;
   let selectedRole = "petani";
@@ -26,6 +24,7 @@
   let currentUser = null;
   let remoteDatabaseData = [];
   let remoteAidApplications = null;
+  let dashboardSalesRecords = [];
   const priceAmountField = document.getElementById("priceAmount");
   if (priceAmountField) priceAmountField.step = "1";
   const homeHeroSlides = Array.from(document.querySelectorAll("#homeHero .hero-slide"));
@@ -59,15 +58,22 @@
   }
 
   function getAidApplications() {
-    return remoteAidApplications || readStored(aidStorageKey, []);
+    return remoteAidApplications || [];
   }
 
   async function loadAidApplicationsFromDatabase() {
+    if (!currentUser) {
+      remoteAidApplications = [];
+      renderAidApplications();
+      return;
+    }
+
+    remoteAidApplications = [];
     try {
       const response = await fetch("/pengajuan-pupuk", { headers: { Accept: "application/json" }, credentials: "same-origin" });
       const result = await response.json();
-      if (!response.ok || result.status !== "success") return;
-      remoteAidApplications = (result.data || []).map(function (item) { return { id: "BANTUAN-" + item.id_pengajuan, idPetani: item.id_petani, idProduk: item.id_produk, date: item.tanggal_pengajuan, name: item.nama_petani || "Pemohon", email: "", city: "", crop: item.komoditas_tanam, fertilizer: item.nama_produk || "Produk", quantity: item.jumlah_diajukan, landSize: item.luas_lahan, reason: item.alasan, status: item.status === "Menunggu" ? "Menunggu konfirmasi" : (item.status || "Menunggu konfirmasi"), adminNote: item.catatan_admin || "" }; });
+      if (!response.ok || result.status !== "success") throw new Error(result.message || "Data pengajuan tidak dapat dimuat.");
+      remoteAidApplications = (result.data || []).map(function (item) { return { id: "BANTUAN-" + item.id_pengajuan, idPetani: item.id_petani, idProduk: item.id_produk, date: item.tanggal_pengajuan, name: item.nama_petani || currentUser.name || "Pemohon", email: currentUser.role === "petani" ? currentUser.email : "", city: "", crop: item.komoditas_tanam, fertilizer: item.nama_produk || "Produk", quantity: item.jumlah_diajukan, landSize: item.luas_lahan, reason: item.alasan, status: item.status === "Menunggu" ? "Menunggu konfirmasi" : (item.status || "Menunggu konfirmasi"), adminNote: item.catatan_admin || "" }; });
       renderAidApplications();
     } catch (error) { console.error("Gagal memuat pengajuan database", error); }
   }
@@ -203,7 +209,7 @@
     });
     const image = document.getElementById("aidReviewImage");
     const preview = document.getElementById("aidKtpPreview");
-    const imageUrl = ktpDocuments.get(applicationId) || (String(applicationId).startsWith("BANTUAN-") ? "/pengajuan-pupuk/" + String(applicationId).replace("BANTUAN-", "") + "/dokumen" : null);
+    const imageUrl = ktpDocuments.get(applicationId) || null;
     preview.classList.toggle("has-image", Boolean(imageUrl));
     if (imageUrl) image.src = imageUrl;
     else image.removeAttribute("src");
@@ -324,6 +330,7 @@
 
   function setRole(role, name, email) {
     currentUser = { role: role, name: name, email: email || "" };
+    remoteAidApplications = [];
     document.body.classList.toggle("is-admin", role === "admin");
     document.body.classList.toggle("is-farmer", role === "petani");
     document.getElementById("profileName").textContent = name;
@@ -360,11 +367,13 @@
       loadMembers();
       loadDashboardSummary();
     }
+    loadAidApplicationsFromDatabase();
     showToast(role === "admin" ? "Selamat datang, Admin. Fitur pengelolaan aktif." : "Selamat datang di AGROHUB, " + name + ".");
   }
 
   function setGuest() {
     currentUser = null;
+    remoteAidApplications = [];
     document.body.classList.remove("is-admin");
     document.body.classList.remove("is-farmer");
     document.getElementById("openLoginFromApp").hidden = false;
@@ -400,11 +409,26 @@
     return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
   }
 
+  function getReportPeriod(date) {
+    const reportDate = date || new Date();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit"
+    }).formatToParts(reportDate);
+    const year = Number(parts.find(function (part) { return part.type === "year"; }).value);
+    const month = Number(parts.find(function (part) { return part.type === "month"; }).value);
+    return {
+      key: year + "-" + String(month).padStart(2, "0"),
+      label: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", month: "long", year: "numeric" }).format(reportDate)
+    };
+  }
+
   function updateWelcome(name) {
     const now = new Date();
     const timeZone = "Asia/Jakarta";
     const dateText = now.toLocaleDateString("id-ID", { timeZone: timeZone, weekday: "long", day: "2-digit", month: "long", year: "numeric" });
-    const period = now.toLocaleDateString("id-ID", { timeZone: timeZone, month: "long", year: "numeric" });
+    const period = getReportPeriod(now).label;
     const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timeZone, hour: "2-digit", hourCycle: "h23" }).format(now));
     const greeting = hour < 5 ? "Selamat dini hari" : (hour < 11 ? "Selamat pagi" : (hour < 15 ? "Selamat siang" : (hour < 18 ? "Selamat sore" : "Selamat malam")));
     const dateNode = document.getElementById("welcomeDate") || document.querySelector(".welcome-row .eyebrow");
@@ -413,6 +437,10 @@
     if (dateNode) dateNode.textContent = dateText;
     if (greetingNode) greetingNode.textContent = greeting + (name ? ", " + name : "") + "!";
     if (periodNode) periodNode.textContent = "Periode: " + period;
+    const reportPeriod = document.getElementById("reportPeriod");
+    const reportPeriodBadge = document.getElementById("reportPeriodBadge");
+    if (reportPeriod) reportPeriod.textContent = period;
+    if (reportPeriodBadge) reportPeriodBadge.textContent = period;
   }
 
   function renderRecentActivities() {
@@ -576,7 +604,6 @@ function setFormLabels() {
         row.cells[cellIndex].textContent = values[valueIndex];
       });
     });
-    applyPrices();
     renderDatabase();
     renderRecentActivities();
   }
@@ -724,22 +751,75 @@ function setFormLabels() {
     try {
       const response = await fetch("/harga-komoditas", { headers: { Accept: "application/json" } });
       const result = await response.json();
-      if (!response.ok || result.status !== "success") return;
+      if (!response.ok || result.status !== "success" || !Array.isArray(result.data)) {
+        throw new Error("Respons harga komoditas tidak valid.");
+      }
+      const items = result.data;
+      const priceSelect = document.getElementById("priceCrop");
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "price-empty-state";
+        empty.textContent = "Belum ada data harga komoditas.";
+        grid.replaceChildren(empty);
+        if (priceSelect) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "Belum ada komoditas";
+          priceSelect.replaceChildren(option);
+        }
+        renderDatabase();
+        return;
+      }
+
       grid.replaceChildren();
-      (result.data || []).forEach(function (item) {
-        const name = item.nama_komoditas || item.komoditas || "Komoditas";
+      if (priceSelect) {
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Pilih komoditas";
+        priceSelect.replaceChildren(placeholder);
+      }
+      let firstCrop = "";
+      items.forEach(function (item) {
+        const name = String(item.nama_komoditas || "").trim();
+        const amount = Number(item.harga_per_kg);
+        if (!name || item.harga_per_kg === null || item.harga_per_kg === undefined || !String(item.harga_per_kg).trim() || !Number.isFinite(amount)) {
+          throw new Error("Data harga komoditas tidak lengkap.");
+        }
         const card = document.createElement("article");
         card.className = "price-card";
         card.dataset.crop = name;
         const cropIcons = { "cabai": "🌶️", "tomat": "🍅", "jagung": "🌽", "pakcoy": "🥬", "padi": "🌾" };
         const icon = Object.keys(cropIcons).find(function (key) { return name.toLowerCase().includes(key); });
-        card.innerHTML = '<div class="price-title"><span class="crop-icon">' + (icon ? cropIcons[icon] : "🌱") + '</span><span><strong></strong><small>per kilogram</small></span></div><div class="price-value"></div><div class="price-change">Data database</div>';
+        card.innerHTML = '<div class="price-title"><span class="crop-icon"></span><span><strong></strong><small></small></span></div><div class="price-value"></div><div class="price-change">Perbandingan harga belum tersedia</div>';
+        card.querySelector(".crop-icon").textContent = icon ? cropIcons[icon] : "🌱";
         card.querySelector("strong").textContent = name;
-        card.querySelector(".price-value").textContent = currency(item.harga || item.harga_per_kg || 0);
+        card.querySelector(".price-title small").textContent = item.satuan ? "per " + item.satuan : "Satuan belum tersedia";
+        card.querySelector(".price-value").textContent = currency(amount);
         grid.appendChild(card);
+        if (priceSelect) {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          priceSelect.appendChild(option);
+        }
+        if (!firstCrop) firstCrop = name;
       });
+      if (priceSelect) priceSelect.value = firstCrop;
       renderDatabase();
-    } catch (error) { console.error("Gagal memuat harga database", error); }
+    } catch (error) {
+      console.error("Gagal memuat harga database", error);
+      const message = document.createElement("p");
+      message.className = "price-empty-state";
+      message.textContent = "Data harga gagal dimuat.";
+      grid.replaceChildren(message);
+      const priceSelect = document.getElementById("priceCrop");
+      if (priceSelect) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Harga gagal dimuat";
+        priceSelect.replaceChildren(option);
+      }
+    }
   }
 
   async function loadProductsFromDatabase() {
@@ -748,68 +828,248 @@ function setFormLabels() {
     try {
       const response = await fetch("/produk", { headers: { Accept: "application/json" } });
       const result = await response.json();
-      if (!response.ok || result.status !== "success") return;
+      if (!response.ok || result.status !== "success" || !Array.isArray(result.data)) {
+        throw new Error("Respons produk tidak valid.");
+      }
+      const products = result.data;
       const fertilizerSelect = document.getElementById("aidFertilizer");
       if (fertilizerSelect) {
         fertilizerSelect.replaceChildren();
         const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Pilih pupuk"; fertilizerSelect.appendChild(placeholder);
-        (result.data || []).forEach(function (item) { const option = document.createElement("option"); option.value = item.nama_produk; option.textContent = item.nama_produk; fertilizerSelect.appendChild(option); });
+        products.forEach(function (item) {
+          const name = String(item.nama_produk || "").trim();
+          if (!name) throw new Error("Nama produk tidak tersedia.");
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          fertilizerSelect.appendChild(option);
+        });
       }
       grid.replaceChildren();
-      (result.data || []).forEach(function (item) {
+      if (!products.length) {
+        const empty = document.createElement("p");
+        empty.className = "supply-empty-state";
+        empty.textContent = "Belum ada data persediaan.";
+        grid.appendChild(empty);
+        renderDatabase();
+        return;
+      }
+      products.forEach(function (item) {
+        const name = String(item.nama_produk || "").trim();
+        if (!name) throw new Error("Nama produk tidak tersedia.");
+        const stockValue = item.stok;
+        const stock = Number(stockValue);
+        const hasStock = stockValue !== null && stockValue !== undefined && String(stockValue).trim() !== "" && Number.isFinite(stock);
         const tile = document.createElement("article"); tile.className = "supply-tile";
         tile.innerHTML = '<div class="supply-card"><div class="supply-art">-</div><div class="supply-copy"><strong></strong><p></p><div class="stock-row"><span>Stok tersedia</span><strong></strong></div><div class="stock-track"><span></span></div></div></div>';
-        tile.querySelector(".supply-copy strong").textContent = item.nama_produk || "Produk saprotan";
-        tile.querySelector(".supply-copy p").textContent = item.keterangan || "Produk saprotan koperasi";
-        tile.querySelector(".stock-row strong").textContent = (item.stok || 0) + " unit";
-        const stock = Number(item.stok || 0); tile.querySelector(".stock-track span").style.width = Math.min(100, stock) + "%";
+        tile.querySelector(".supply-copy strong").textContent = name;
+        tile.querySelector(".supply-copy p").textContent = String(item.deskripsi || "").trim() || "Deskripsi belum tersedia";
+        tile.querySelector(".stock-row strong").textContent = hasStock ? stock.toLocaleString("id-ID") + " unit" : "Stok belum tersedia";
+        if (hasStock) {
+          tile.querySelector(".stock-track span").style.width = Math.max(0, Math.min(100, stock)) + "%";
+        } else {
+          tile.querySelector(".stock-track").hidden = true;
+        }
         grid.appendChild(tile);
       });
       renderDatabase();
-    } catch (error) { console.error("Gagal memuat produk database", error); }
+    } catch (error) {
+      console.error("Gagal memuat produk database", error);
+      const message = document.createElement("p");
+      message.className = "supply-empty-state";
+      message.textContent = "Data persediaan gagal dimuat.";
+      grid.replaceChildren(message);
+      const fertilizerSelect = document.getElementById("aidFertilizer");
+      if (fertilizerSelect) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Data produk gagal dimuat";
+        fertilizerSelect.replaceChildren(option);
+      }
+    }
+  }
+
+  function monthKeyFromDate(value, fieldName) {
+    const date = String(value || "");
+    if (!/^\d{4}-\d{2}-\d{2}/.test(date)) {
+      throw new Error("Tanggal " + fieldName + " tidak valid.");
+    }
+    return date.slice(0, 7);
+  }
+
+  function sumField(items, fieldName) {
+    return items.reduce(function (sum, item) {
+      const rawValue = item[fieldName];
+      const value = Number(rawValue);
+      if (rawValue === null || rawValue === undefined || (typeof rawValue === "string" && !rawValue.trim()) || !Number.isFinite(value)) {
+        throw new Error("Nilai " + fieldName + " pada data laporan tidak valid.");
+      }
+      return sum + value;
+    }, 0);
+  }
+
+  function renderSalesChart(sales, monthCount) {
+    const chartLine = document.querySelector("#overview .chart [data-sales-line]");
+    const chartArea = document.querySelector("#overview .chart [data-sales-area]");
+    const chartMarker = document.querySelector("#overview .chart [data-sales-marker]");
+    const chartLabels = document.getElementById("salesChartLabels");
+    const chartEmpty = document.getElementById("salesChartEmpty");
+    if (!chartLine || !chartArea || !chartLabels || !chartEmpty) return;
+
+    chartLine.setAttribute("d", "");
+    chartArea.setAttribute("d", "");
+    if (chartMarker) chartMarker.setAttribute("visibility", "hidden");
+    chartLabels.replaceChildren();
+    chartEmpty.textContent = "Belum ada transaksi pada periode ini.";
+    try {
+      const period = getReportPeriod();
+      const year = Number(period.key.slice(0, 4));
+      const month = Number(period.key.slice(5, 7));
+      const months = Array.from({ length: monthCount }, function (_, index) {
+        const date = new Date(Date.UTC(year, month - monthCount + index, 1));
+        return {
+          key: date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0"),
+          label: new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" }).format(date)
+        };
+      });
+      const monthlyTotals = new Map(months.map(function (item) { return [item.key, 0]; }));
+      sales.forEach(function (item) {
+        const key = monthKeyFromDate(item.tanggal_penjualan, "penjualan");
+        if (!monthlyTotals.has(key)) return;
+        const amount = Number(item.total_harga);
+        if (item.total_harga === null || item.total_harga === undefined || (typeof item.total_harga === "string" && !item.total_harga.trim()) || !Number.isFinite(amount)) {
+          throw new Error("Nilai total penjualan pada grafik tidak valid.");
+        }
+        monthlyTotals.set(key, monthlyTotals.get(key) + amount);
+      });
+      months.forEach(function (item) {
+        const label = document.createElement("span");
+        label.textContent = item.label;
+        chartLabels.appendChild(label);
+      });
+
+      const values = months.map(function (item) { return monthlyTotals.get(item.key); });
+      const hasSales = values.some(function (value) { return value > 0; });
+      chartEmpty.hidden = hasSales;
+      if (!hasSales) return;
+
+      const maximum = Math.max.apply(null, values);
+      const points = values.map(function (value, index) {
+        const x = 35 + index * (555 / Math.max(1, values.length - 1));
+        const y = 145 - value / maximum * 110;
+        return { x: x, y: y };
+      });
+      const line = points.map(function (point, index) {
+        return (index ? "L " : "M ") + point.x.toFixed(1) + " " + point.y.toFixed(1);
+      }).join(" ");
+      chartLine.setAttribute("d", line);
+      chartArea.setAttribute("d", line + " L 590 155 L 35 155 Z");
+      if (chartMarker) {
+        const lastPoint = points[points.length - 1];
+        chartMarker.setAttribute("cx", lastPoint.x.toFixed(1));
+        chartMarker.setAttribute("cy", lastPoint.y.toFixed(1));
+        chartMarker.setAttribute("visibility", "visible");
+      }
+    } catch (error) {
+      console.error("Gagal memuat grafik penjualan", error);
+      chartEmpty.textContent = "Data grafik tidak tersedia.";
+      chartEmpty.hidden = false;
+    }
   }
 
   async function loadDashboardSummary() {
     try {
-      const responses = await Promise.all(["/petani/count", "/hasil-panen", "/penjualan", "/distribusi-saprotan"].map(function (url) { return fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (response) { return response.json(); }).catch(function () { return { data: [] }; }); }));
-      const members = Array.from({ length: Number(responses[0].total || 0) });
-      const harvests = responses[1].data || [];
-      const sales = responses[2].data || [];
-      const distributions = responses[3].data || [];
-      const total = sales.reduce(function (sum, item) { return sum + Number(item.total_harga || 0); }, 0);
-      const memberPayments = total * 0.8;
-      const operationalCosts = total * 0.1;
-      const provisionalShu = total - memberPayments - operationalCosts;
-      const harvestTotal = harvests.reduce(function (sum, item) { return sum + Number(item.jumlah_kg || 0); }, 0);
-      const stats = document.querySelectorAll(".stats-grid .stat-number");
-      if (stats[0]) stats[0].textContent = members.length.toLocaleString("id-ID");
-      if (stats[1]) stats[1].textContent = (harvestTotal / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " ton";
-      if (stats[2]) stats[2].textContent = "Rp " + total.toLocaleString("id-ID");
-      if (stats[3]) stats[3].textContent = distributions.filter(function (item) { return !/selesai|tersalur/i.test(item.status || ""); }).length.toLocaleString("id-ID");
-      const summary = document.querySelector("#laporan .summary-line strong");
-      if (summary) summary.textContent = "Rp " + total.toLocaleString("id-ID");
-      document.querySelectorAll("#laporan .summary-line").forEach(function (line) {
-        const label = line.querySelector("span");
-        const value = line.querySelector("strong");
-        if (!label || !value) return;
-        if (label.textContent.includes("Transaksi berhasil")) value.textContent = sales.length.toLocaleString("id-ID") + " transaksi";
-        if (label.textContent.includes("Anggota aktif")) value.textContent = members.length.toLocaleString("id-ID") + " anggota";
-        if (label.textContent.includes("Pembayaran ke anggota")) value.textContent = "Rp " + memberPayments.toLocaleString("id-ID");
-        if (label.textContent.includes("Biaya operasional")) value.textContent = "Rp " + operationalCosts.toLocaleString("id-ID");
-        if (label.textContent.includes("Sisa hasil usaha")) value.textContent = "Rp " + provisionalShu.toLocaleString("id-ID");
-      });
-      const reportVolume = document.querySelector("#laporan .report-highlight strong");
-      if (reportVolume) reportVolume.textContent = harvestTotal.toLocaleString("id-ID") + " kg";
-      const chartLine = document.querySelector("#overview .chart path[stroke=\"#5b9e68\"]");
-      const chartArea = document.querySelector("#overview .chart path[fill=\"url(#areaFill)\"]");
-      if (chartLine && sales.length) {
-        const values = sales.slice(-6).map(function (item) { return Number(item.total_harga || 0); });
-        const max = Math.max.apply(null, values) || 1;
-        const points = values.map(function (value, index) { return (index ? "L " : "M ") + (35 + index * (555 / Math.max(1, values.length - 1))).toFixed(1) + " " + (145 - value / max * 110).toFixed(1); }).join(" ");
-        chartLine.setAttribute("d", points);
-        if (chartArea) chartArea.setAttribute("d", points + " L 590 155 L 35 155 Z");
+      const endpoints = ["/petani/count", "/hasil-panen", "/penjualan", "/distribusi-saprotan"];
+      const results = await Promise.all(endpoints.map(async function (url) {
+        const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") {
+          throw new Error("Gagal mengambil data laporan dari " + url + ".");
+        }
+        return result;
+      }));
+      const memberCountValue = results[0].total;
+      const memberCount = Number(memberCountValue);
+      const harvests = results[1].data;
+      const sales = results[2].data;
+      const distributions = results[3].data;
+      if (memberCountValue === null || memberCountValue === undefined || (typeof memberCountValue === "string" && !memberCountValue.trim()) || !Number.isInteger(memberCount) || memberCount < 0 || !Array.isArray(harvests) || !Array.isArray(sales) || !Array.isArray(distributions)) {
+        throw new Error("Respons data dashboard tidak lengkap.");
       }
-    } catch (error) { console.error("Gagal memuat ringkasan penjualan", error); }
+
+      const period = getReportPeriod();
+      const periodHarvests = harvests.filter(function (item) { return monthKeyFromDate(item.tanggal_panen, "panen") === period.key; });
+      const periodSales = sales.filter(function (item) { return monthKeyFromDate(item.tanggal_penjualan, "penjualan") === period.key; });
+      const harvestTotal = sumField(periodHarvests, "jumlah_kg");
+      const salesTotal = sumField(periodSales, "total_harga");
+      const previousDate = new Date(Date.UTC(Number(period.key.slice(0, 4)), Number(period.key.slice(5, 7)) - 2, 1));
+      const previousMonthKey = previousDate.getUTCFullYear() + "-" + String(previousDate.getUTCMonth() + 1).padStart(2, "0");
+      const previousHarvests = harvests.filter(function (item) { return monthKeyFromDate(item.tanggal_panen, "panen") === previousMonthKey; });
+      const previousHarvestTotal = sumField(previousHarvests, "jumlah_kg");
+      dashboardSalesRecords = sales;
+      const hasDistributionStatuses = distributions.every(function (item) { return Boolean(String(item.status || "").trim()); });
+      const pendingDistributions = hasDistributionStatuses
+        ? distributions.filter(function (item) { return !/selesai|tersalur/i.test(item.status); }).length
+        : null;
+      const formatCurrency = function (value) { return "Rp " + value.toLocaleString("id-ID"); };
+      const statValues = {
+        members: memberCount.toLocaleString("id-ID"),
+        harvest: harvestTotal.toLocaleString("id-ID") + " kg",
+        sales: formatCurrency(salesTotal),
+        distributions: pendingDistributions === null ? "Tidak tersedia" : pendingDistributions.toLocaleString("id-ID") + " pesanan"
+      };
+      Object.keys(statValues).forEach(function (key) {
+        const node = document.querySelector('[data-stat="' + key + '"]');
+        if (node) node.textContent = statValues[key];
+      });
+      const reportValues = {
+        sales: formatCurrency(salesTotal),
+        payments: "Belum tersedia",
+        costs: "Belum tersedia",
+        shu: "Belum tersedia",
+        harvest: harvestTotal.toLocaleString("id-ID") + " kg",
+        transactions: periodSales.length.toLocaleString("id-ID") + " transaksi",
+        "active-members": "Belum tersedia"
+      };
+      Object.keys(reportValues).forEach(function (key) {
+        const node = document.querySelector('[data-report-field="' + key + '"]');
+        if (node) node.textContent = reportValues[key];
+      });
+      const harvestComparison = document.getElementById("reportHarvestComparison");
+      if (harvestComparison) {
+        if (previousHarvests.length && previousHarvestTotal > 0) {
+          const change = (harvestTotal - previousHarvestTotal) / previousHarvestTotal * 100;
+          const previousMonthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "UTC" }).format(previousDate);
+          harvestComparison.textContent = (change >= 0 ? "↑ " : "↓ ") + Math.abs(change).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "% dibanding " + previousMonthLabel;
+        } else {
+          harvestComparison.textContent = "Data pembanding panen belum tersedia.";
+        }
+      }
+
+      const reportStatus = document.getElementById("reportDataStatus");
+      if (reportStatus) {
+        reportStatus.textContent = "Data dihitung dari transaksi periode " + period.label + ".";
+        reportStatus.hidden = false;
+      }
+      renderSalesChart(sales, Number(document.getElementById("salesChartPeriod").value));
+    } catch (error) {
+      console.error("Gagal memuat ringkasan dashboard", error);
+      dashboardSalesRecords = [];
+      document.querySelectorAll("[data-stat], [data-report-field]").forEach(function (node) {
+        node.textContent = "Tidak tersedia";
+      });
+      const reportStatus = document.getElementById("reportDataStatus");
+      if (reportStatus) {
+        reportStatus.textContent = "Data laporan gagal dimuat.";
+        reportStatus.hidden = false;
+      }
+      renderSalesChart([], Number(document.getElementById("salesChartPeriod").value));
+      const chartEmpty = document.getElementById("salesChartEmpty");
+      if (chartEmpty) {
+        chartEmpty.textContent = "Data grafik gagal dimuat.";
+        chartEmpty.hidden = false;
+      }
+    }
   }
 
   async function loadRecentActivities() {
@@ -1437,11 +1697,9 @@ function openRecordModal(type) {
     return "Rp " + Number(value).toLocaleString("id-ID");
   }
 
-  function applyPrices() {
-    const prices = readStored(priceStorageKey, {});
-    document.querySelectorAll(".price-card[data-crop]").forEach(function (card) {
-      const value = prices[card.dataset.crop];
-      if (value) card.querySelector(".price-value").textContent = currency(value);
+  function findPriceCard(name) {
+    return Array.from(document.querySelectorAll(".price-card[data-crop]")).find(function (card) {
+      return card.dataset.crop === name;
     });
   }
 
@@ -1514,23 +1772,29 @@ function openRecordModal(type) {
       const products = await productsResponse.json();
       const product = (products.data || []).find(function (item) { return String(item.nama_produk || "").toLowerCase().includes(application.fertilizer.toLowerCase().replace("pupuk ", "")); }) || (products.data || [])[0];
       if (!product) throw new Error("Produk pupuk belum tersedia di database.");
-      const uploadData = new FormData();
-      uploadData.append("id_produk", product.id_produk);
-      uploadData.append("luas_lahan", application.landSize);
-      uploadData.append("komoditas_tanam", application.crop);
-      uploadData.append("jumlah_diajukan", application.quantity);
-      uploadData.append("alasan", application.reason);
-      uploadData.append("status", "Menunggu");
-      uploadData.append("tanggal_pengajuan", new Date().toISOString().slice(0, 10));
-      uploadData.append("dokumen_ktp", selectedKtpFile);
-      const response = await fetch("/pengajuan-pupuk", { method: "POST", headers: { Accept: "application/json" }, credentials: "same-origin", body: uploadData });
+      const response = await fetch("/pengajuan-pupuk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          id_produk: Number(product.id_produk),
+          luas_lahan: Number(application.landSize),
+          komoditas_tanam: application.crop,
+          jumlah_diajukan: Number(application.quantity),
+          alasan: application.reason,
+          tanggal_pengajuan: new Date().toISOString().slice(0, 10)
+        })
+      });
       const result = await response.json();
-      if (!response.ok || result.status !== "success") throw new Error(result.message || "Gagal menyimpan pengajuan ke database.");
+      if (!response.ok || result.status !== "success" || !Number(result.id_pengajuan)) throw new Error(result.message || "Gagal menyimpan pengajuan ke database.");
+      application.id = "BANTUAN-" + result.id_pengajuan;
+      application.idPetani = Number(result.id_petani);
     } catch (problem) {
       error.textContent = "Permohonan tidak dapat disimpan: " + problem.message;
       return;
     }
     ktpDocuments.set(application.id, selectedKtpUrl);
+    remoteAidApplications = [application];
     selectedKtpFile = null;
     selectedKtpUrl = null;
     document.getElementById("freeFertilizerForm").reset();
@@ -1538,6 +1802,7 @@ function openRecordModal(type) {
     document.getElementById("aidError").textContent = "";
     document.getElementById("aidUploadImage").removeAttribute("src");
     document.getElementById("aidUploadPreview").hidden = true;
+    await loadAidApplicationsFromDatabase();
     renderAidApplications();
     showToast("Permohonan terkirim dan tersimpan di database.");
   }
@@ -1839,16 +2104,14 @@ document.getElementById("logoutButton").addEventListener("click", async function
   document.getElementById("editPricesButton").addEventListener("click", function () {
     if (!canManage()) return;
     const crop = document.getElementById("priceCrop").value;
-    const storedPrices = readStored(priceStorageKey, {});
-    const card = document.querySelector('.price-card[data-crop="' + crop + '"]');
-    const displayed = storedPrices[crop] || Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
-    document.getElementById("priceAmount").value = displayed;
+    const card = findPriceCard(crop);
+    if (!card) { showToast("Data harga komoditas belum tersedia."); return; }
+    document.getElementById("priceAmount").value = Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
     priceModalBackdrop.classList.add("open");
   });
   document.getElementById("priceCrop").addEventListener("change", function (event) {
-    const prices = readStored(priceStorageKey, {});
-    const card = document.querySelector('.price-card[data-crop="' + event.target.value + '"]');
-    document.getElementById("priceAmount").value = prices[event.target.value] || Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
+    const card = findPriceCard(event.target.value);
+    if (card) document.getElementById("priceAmount").value = Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
   });
   document.getElementById("priceForm").addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -2025,15 +2288,41 @@ document.getElementById("logoutButton").addEventListener("click", async function
             const total = quantityKg * pricePerKg;
             const harvestResponse = await fetch("/hasil-panen", { headers: { Accept: "application/json" }, credentials: "same-origin" });
             const harvestResult = await harvestResponse.json();
+            if (!harvestResponse.ok || harvestResult.status !== "success" || !Array.isArray(harvestResult.data)) throw new Error("Data hasil panen gagal dimuat.");
             const harvests = harvestResult.data || [];
-            const harvest = harvests.find(function (item) {
+            const matchingHarvests = harvests.filter(function (item) {
               const harvestName = String(item.nama_komoditas || "").toLowerCase().trim();
               return harvestName === productName || harvestName.includes(productName) || productName.includes(harvestName);
             });
-            if (!harvest) { showToast("Hasil panen untuk komoditas " + product + " belum tersedia."); return; }
+            if (!matchingHarvests.length) { showToast("Hasil panen untuk komoditas " + product + " belum tersedia."); return; }
+            const salesResponse = await fetch("/penjualan", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+            const salesResult = await salesResponse.json();
+            if (!salesResponse.ok || salesResult.status !== "success" || !Array.isArray(salesResult.data)) throw new Error("Data penjualan gagal dimuat.");
+            let harvest = null;
+            let maximumAvailable = 0;
+            matchingHarvests.some(function (item) {
+              const harvestedKg = Number(item.jumlah_kg);
+              const soldKg = salesResult.data.filter(function (sale) { return String(sale.id_panen) === String(item.id_panen); })
+                .reduce(function (sum, sale) { return sum + Number(sale.jumlah_kg || 0); }, 0);
+              const availableKg = Math.max(0, harvestedKg - soldKg);
+              maximumAvailable = Math.max(maximumAvailable, availableKg);
+              if (quantityKg <= availableKg) {
+                harvest = item;
+                return true;
+              }
+              return false;
+            });
+            if (!harvest) {
+              showToast("Jumlah penjualan melebihi sisa hasil panen. Tersedia: " + maximumAvailable.toLocaleString("id-ID") + " kg.");
+              return;
+            }
             const response = await fetch("/penjualan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(harvest.id_panen), tanggal_penjualan: new Date().toISOString().slice(0, 10), jumlah_kg: quantityKg, harga_per_kg: pricePerKg, total_harga: total, status: "Selesai", keterangan: buyer + " - " + product }) });
             const result = await response.json();
-            if (!response.ok || result.status !== "success") { showToast("Gagal menyimpan penjualan ke database."); return; }
+            if (!response.ok || result.status !== "success") {
+              const quantityError = result.messages && result.messages.jumlah_kg;
+              showToast(quantityError || result.message || "Gagal menyimpan penjualan ke database.");
+              return;
+            }
             form.reset(); setFormLabels(); modalBackdrop.classList.remove("open");
             await loadSalesAndDistribution();
             showToast("Penjualan berhasil disimpan ke database.");
@@ -2145,20 +2434,27 @@ document.getElementById("downloadDatabase").addEventListener("click", function (
     showToast(rows.length + " baris data diekspor.");
 });
   document.getElementById("downloadReport").addEventListener("click", function () {
+    const period = getReportPeriod();
+    const reportValue = function (field) {
+      const node = document.querySelector('[data-report-field="' + field + '"]');
+      return node ? node.textContent.trim() : "Tidak tersedia";
+    };
     const csv = [
-      ["Laporan AGROHUB - Juni 2025"],
-      ["Total penjualan", "Rp 86.450.000"],
-      ["Pembayaran ke anggota", "Rp 68.720.000"],
-      ["Biaya operasional", "Rp 8.250.000"],
-      ["Sisa hasil usaha sementara", "Rp 9.480.000"],
-      ["Volume panen terserap", "18.640 kg"],
-      ["Anggota aktif menyetor", "176 anggota"]
+      ["Laporan AGROHUB - " + period.label],
+      ["Total penjualan", reportValue("sales")],
+      ["Pembayaran ke anggota", reportValue("payments")],
+      ["Biaya operasional", reportValue("costs")],
+      ["Sisa hasil usaha sementara", reportValue("shu")],
+      ["Volume panen periode ini", reportValue("harvest")],
+      ["Perubahan volume panen", document.getElementById("reportHarvestComparison").textContent.trim()],
+      ["Transaksi periode ini", reportValue("transactions")],
+      ["Anggota aktif menyetor", reportValue("active-members")]
     ].map(function (row) { return row.map(function (cell) { return '"' + cell.replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "laporan-agrorhub-juni-2025.csv";
+    link.download = "laporan-agrohub-" + period.key + ".csv";
     link.click();
     URL.revokeObjectURL(url);
     showToast("Laporan berhasil diunduh.");
@@ -2191,6 +2487,10 @@ await loadHarvestRecords();
   }
 
   checkLoginSession();
+  updateWelcome("");
+  document.getElementById("salesChartPeriod").addEventListener("change", function (event) {
+    renderSalesChart(dashboardSalesRecords, Number(event.currentTarget.value));
+  });
   window.setInterval(function () {
     updateWelcome(currentUser ? currentUser.name : "");
   }, 60_000);

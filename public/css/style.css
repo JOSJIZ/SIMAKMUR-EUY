@@ -209,6 +209,9 @@
     .chart { height: 173px; margin: 3px 0 0; position: relative; }
     .chart svg { height: 100%; overflow: visible; width: 100%; }
     .chart-labels { color: #9aa59d; display: flex; font-size: 9px; justify-content: space-between; padding: 0 3px; }
+    .chart-empty-state, .price-empty-state, .supply-empty-state { color: #7d8c81; font-size: 11px; text-align: center; }
+    .price-empty-state { grid-column: 1 / -1; margin: 12px 0; }
+    .supply-empty-state { grid-column: 1 / -1; margin: 12px 0; }
     .activity-list { display: grid; gap: 15px; }
     .activity-item { align-items: flex-start; display: flex; gap: 10px; }
     .activity-symbol { align-items: center; border-radius: 9px; display: flex; flex: 0 0 31px; height: 31px; justify-content: center; }

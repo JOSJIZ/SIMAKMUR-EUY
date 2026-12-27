@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\HarvestQuantityValidator;
 use App\Models\HasilPanenModel;
 
 class HasilPanenController extends BaseController
@@ -43,7 +44,7 @@ class HasilPanenController extends BaseController
         $rules = [
             'id_petani'      => 'required|integer',
             'nama_komoditas' => 'required|min_length[2]|max_length[100]',
-            'jumlah_kg'      => 'required|decimal|greater_than[0]',
+            'jumlah_kg'      => 'required|decimal|greater_than[0]|max_length[20]',
             'tanggal_panen'  => 'required|valid_date[Y-m-d]'
         ];
 
@@ -86,7 +87,7 @@ class HasilPanenController extends BaseController
         $rules = [
             'id_petani'      => 'required|integer',
             'nama_komoditas' => 'required|min_length[2]|max_length[100]',
-            'jumlah_kg'      => 'required|decimal|greater_than[0]',
+            'jumlah_kg'      => 'required|decimal|greater_than[0]|max_length[20]',
             'tanggal_panen'  => 'required|valid_date[Y-m-d]'
         ];
 
@@ -97,7 +98,35 @@ class HasilPanenController extends BaseController
             ]);
         }
 
-        $this->hasilPanenModel->update($id, [
+        $db = db_connect();
+        $db->transBegin();
+        $harvestTable = $db->protectIdentifiers('hasil_panen');
+        $lockedHarvest = $db->query(
+            "SELECT id_panen FROM {$harvestTable} WHERE id_panen = ? FOR UPDATE",
+            [$id]
+        )->getRowArray();
+        if (! $lockedHarvest) {
+            $db->transRollback();
+            return $this->response->setStatusCode(404)->setJSON([
+                'status'  => 'error',
+                'message' => 'Data hasil panen tidak ditemukan.'
+            ]);
+        }
+
+        $sales = $db->table('penjualan')
+            ->selectSum('jumlah_kg', 'total_sold')
+            ->where('id_panen', $id)
+            ->get()
+            ->getRowArray();
+        if (HarvestQuantityValidator::exceedsHarvest('0', $sales['total_sold'] ?? '0', $data['jumlah_kg'])) {
+            $db->transRollback();
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'  => 'error',
+                'message' => ['jumlah_kg' => 'Jumlah hasil panen tidak boleh kurang dari jumlah yang sudah terjual.']
+            ]);
+        }
+
+        $updated = $this->hasilPanenModel->update($id, [
             'id_petani'      => $data['id_petani'],
             'nama_komoditas' => $data['nama_komoditas'],
             'jumlah_kg'      => $data['jumlah_kg'],
@@ -105,6 +134,15 @@ class HasilPanenController extends BaseController
             'kualitas'       => $data['kualitas'] ?? null,
             'keterangan'     => $data['keterangan'] ?? null
         ]);
+        if (! $updated || ! $db->transStatus()) {
+            $db->transRollback();
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'  => 'error',
+                'message' => 'Data hasil panen gagal diperbarui.'
+            ]);
+        }
+
+        $db->transCommit();
 
         return $this->response->setJSON([
             'status'  => 'success',
@@ -115,16 +153,44 @@ class HasilPanenController extends BaseController
     // DELETE: Menghapus hasil panen
     public function delete($id)
     {
-        $panen = $this->hasilPanenModel->find($id);
-
-        if (!$panen) {
+        $db = db_connect();
+        $db->transBegin();
+        $harvestTable = $db->protectIdentifiers('hasil_panen');
+        $panen = $db->query(
+            "SELECT id_panen FROM {$harvestTable} WHERE id_panen = ? FOR UPDATE",
+            [$id]
+        )->getRowArray();
+        if (! $panen) {
+            $db->transRollback();
             return $this->response->setStatusCode(404)->setJSON([
                 'status'  => 'error',
                 'message' => 'Data hasil panen tidak ditemukan.'
             ]);
         }
 
-        $this->hasilPanenModel->delete($id);
+        $sales = $db->table('penjualan')
+            ->selectSum('jumlah_kg', 'total_sold')
+            ->where('id_panen', $id)
+            ->get()
+            ->getRowArray();
+        if (HarvestQuantityValidator::exceedsHarvest('0', $sales['total_sold'] ?? '0', '0')) {
+            $db->transRollback();
+            return $this->response->setStatusCode(409)->setJSON([
+                'status'  => 'error',
+                'message' => 'Hasil panen tidak dapat dihapus karena sudah memiliki penjualan.'
+            ]);
+        }
+
+        $deleted = $this->hasilPanenModel->delete($id);
+        if (! $deleted || ! $db->transStatus()) {
+            $db->transRollback();
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'  => 'error',
+                'message' => 'Data hasil panen gagal dihapus.'
+            ]);
+        }
+
+        $db->transCommit();
 
         return $this->response->setJSON([
             'status'  => 'success',

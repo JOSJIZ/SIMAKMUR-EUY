@@ -38,7 +38,6 @@ $routes->delete('distribusi-saprotan/(:num)', 'DistribusiSaprotanController::del
 $routes->get('pengajuan-pupuk', 'PengajuanPupukController::index');
 $routes->post('pengajuan-pupuk', 'PengajuanPupukController::store');
 $routes->put('pengajuan-pupuk/(:num)', 'PengajuanPupukController::update/$1');
-$routes->get('pengajuan-pupuk/(:num)/dokumen', 'PengajuanPupukController::document/$1');
 $routes->delete('pengajuan-pupuk/(:num)', 'PengajuanPupukController::delete/$1');
 
 // CRUD Produk

@@ -67,7 +67,7 @@
           <article class="feature-photo feature-photo-three"><div><span>03 · PERTANIAN BERKELANJUTAN</span><h3>Merawat tanah, menjaga masa depan.</h3><p>Dukung praktik pertanian yang lebih sehat dan berkelanjutan.</p></div></article>
         </div>
       </section>
-      <footer class="landing-footer"><a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a><span>© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</span></footer>
+      <footer class="landing-footer"><a class="landing-brand" href="#landingScreen"><span class="brand-mark"><img src="<?= base_url('favicon.ico') ?>" alt="Logo AGROHUB"></span><span>AGRO<span>HUB</span></span></a><span>© <?= date('Y') ?> AGROHUB · Tumbuh bersama, panen lebih sejahtera.</span></footer>
     </main>
   </section>
 
@@ -166,7 +166,7 @@
       <div class="content">
         <section id="overview">
           <div class="welcome-row" data-dynamic-welcome>
-            <div><div class="eyebrow">Rabu, 18 Juni 2025</div><h2>Selamat pagi, Bu Siti!</h2><p>Berikut perkembangan koperasi dan aktivitas pertanian hari ini.</p></div>
+            <div><div class="eyebrow" id="welcomeDate">Memuat tanggal...</div><h2 id="welcomeGreeting">Selamat datang!</h2><p>Berikut perkembangan koperasi dan aktivitas pertanian hari ini.</p></div>
             <div class="date-chip"><svg><use href="#i-calendar"/></svg> <span id="welcomePeriod">Periode</span></div>
           </div>
 
@@ -207,27 +207,27 @@
           </section>
 
           <div class="stats-grid">
-            <article class="stat-card"><div class="stat-top"><span class="stat-label">Total Anggota</span><span class="stat-icon tone-green"><svg><use href="#i-users"/></svg></span></div><div class="stat-number">248</div><div class="stat-foot"><span class="up">↑ 12 anggota</span> dari bulan lalu</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-label">Panen Terkumpul</span><span class="stat-icon tone-yellow"><svg><use href="#i-basket"/></svg></span></div><div class="stat-number">18,6 <small style="font-size:11px;font-weight:650">ton</small></div><div class="stat-foot"><span class="up">↑ 8,4%</span> dari bulan lalu</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-label">Penjualan Bulan Ini</span><span class="stat-icon tone-blue"><svg><use href="#i-cart"/></svg></span></div><div class="stat-number">Rp 86,4 jt</div><div class="stat-foot"><span class="up">↑ 14,2%</span> dari bulan lalu</div></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-label">Menunggu Distribusi</span><span class="stat-icon tone-purple"><svg><use href="#i-box"/></svg></span></div><div class="stat-number">16 <small style="font-size:11px;font-weight:650">pesanan</small></div><div class="stat-foot"><span class="down">Perlu diproses</span> minggu ini</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">Total Anggota</span><span class="stat-icon tone-green"><svg><use href="#i-users"/></svg></span></div><div class="stat-number" data-stat="members">—</div><div class="stat-foot">Jumlah anggota terdaftar</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">Panen Terkumpul</span><span class="stat-icon tone-yellow"><svg><use href="#i-basket"/></svg></span></div><div class="stat-number" data-stat="harvest">—</div><div class="stat-foot">Total panen periode ini</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">Penjualan Bulan Ini</span><span class="stat-icon tone-blue"><svg><use href="#i-cart"/></svg></span></div><div class="stat-number" data-stat="sales">—</div><div class="stat-foot">Total transaksi periode ini</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">Menunggu Distribusi</span><span class="stat-icon tone-purple"><svg><use href="#i-box"/></svg></span></div><div class="stat-number" data-stat="distributions">—</div><div class="stat-foot">Pesanan yang belum selesai</div></article>
           </div>
 
           <div class="dashboard-grid">
             <article class="panel">
-              <div class="panel-head"><div><h3>Ringkasan Penjualan</h3><p>Performa penjualan koperasi sepanjang bulan ini</p></div><select class="select-small" aria-label="Periode penjualan"><option>6 bulan terakhir</option><option>12 bulan terakhir</option></select></div>
-              <div class="chart-legend"><span class="legend-item"><i class="legend-dot"></i> Penjualan</span><span class="legend-item"><i class="legend-dot gold"></i> Target</span></div>
+              <div class="panel-head"><div><h3>Ringkasan Penjualan</h3><p>Performa penjualan koperasi per bulan</p></div><select class="select-small" id="salesChartPeriod" aria-label="Periode penjualan"><option value="6">6 bulan terakhir</option><option value="12">12 bulan terakhir</option></select></div>
+              <div class="chart-legend"><span class="legend-item"><i class="legend-dot"></i> Penjualan</span></div>
               <div class="chart">
-                <svg viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="Grafik penjualan meningkat dari Januari hingga Juni">
+                <svg viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="Grafik penjualan per bulan">
                   <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6eae79" stop-opacity=".2"/><stop offset="1" stop-color="#6eae79" stop-opacity="0"/></linearGradient></defs>
                   <path d="M35 145H590M35 108H590M35 71H590M35 34H590" stroke="#edf1ed" stroke-dasharray="3 5"/>
-                  <path d="M35 137C80 126 86 119 130 122S195 99 230 105s62-20 100-14 56-23 92-17 63-26 100-20 44-16 68-23v119H35Z" fill="url(#areaFill)"/>
-                  <path d="M35 137C80 126 86 119 130 122S195 99 230 105s62-20 100-14 56-23 92-17 63-26 100-20 44-16 68-23" stroke="#5b9e68" stroke-linecap="round" stroke-width="3"/>
-                  <path d="M35 149C90 143 98 134 130 138S194 123 230 129s63-15 100-10 57-16 92-12 61-16 100-13 47-11 68-15" stroke="#e2b64e" stroke-dasharray="5 5" stroke-linecap="round" stroke-width="2"/>
-                  <circle cx="590" cy="31" r="4" fill="#5b9e68" stroke="white" stroke-width="2"/>
+                  <path data-sales-area d="" fill="url(#areaFill)"/>
+                  <path data-sales-line d="" stroke="#5b9e68" stroke-linecap="round" stroke-width="3"/>
+                  <circle data-sales-marker cx="590" cy="145" r="4" fill="#5b9e68" stroke="white" stroke-width="2" visibility="hidden"/>
                 </svg>
               </div>
-              <div class="chart-labels"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>Mei</span><span>Jun</span></div>
+              <p class="chart-empty-state" id="salesChartEmpty" role="status" hidden>Belum ada transaksi pada periode ini.</p>
+              <div class="chart-labels" id="salesChartLabels"></div>
             </article>
             <article class="panel">
               <div class="panel-head"><div><h3>Aktivitas Terkini</h3><p>Pergerakan terbaru di koperasi</p></div><button class="text-link" type="button" data-toast="Semua aktivitas terbaru sudah ditampilkan.">Lihat semua</button></div>
@@ -337,13 +337,8 @@
 
 
         <section id="harga">
-          <div class="section-heading"><div><h2>Informasi Harga Komoditas</h2><p>Harga acuan pasar hari ini · Diperbarui pukul 08.00 WIB</p></div><div class="heading-actions"><button class="text-link admin-only" id="editPricesButton" type="button" hidden>Ubah harga</button><button class="text-link" type="button" data-toast="Harga komoditas diperbarui setiap hari kerja.">Semua harga →</button></div></div>
-          <div class="price-grid" data-searchable>
-            <article class="price-card" data-crop="Cabai Merah"><div class="price-title"><span class="crop-icon"><img src="<?= base_url('images/agrohub-chili.jpg') ?>" alt="" loading="lazy"></span><span><strong>Cabai Merah</strong><small>per kilogram</small></span></div><div class="price-value">Rp 38.500</div><div class="price-change up">↑ 5,2% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Tomat"><div class="price-title"><span class="crop-icon crop-icon-tomato"><img src="<?= base_url('images/agrohub-tomat.jpg') ?>" alt="" loading="lazy"></span><span><strong>Tomat</strong><small>per kilogram</small></span></div><div class="price-value">Rp 12.000</div><div class="price-change down">↓ 2,1% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Jagung Manis"><div class="price-title"><span class="crop-icon crop-icon-corn"><img src="<?= base_url('images/agrohub-jagung.jpg') ?>" alt="" loading="lazy"></span><span><strong>Jagung Manis</strong><small>per kilogram</small></span></div><div class="price-value">Rp 8.500</div><div class="price-change up">↑ 1,8% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-            <article class="price-card" data-crop="Sayur Pakcoy"><div class="price-title"><span class="crop-icon crop-icon-leaf"><img src="<?= base_url('images/agrohub-achievement-market.jpg') ?>" alt="" loading="lazy"></span><span><strong>Sayur Pakcoy</strong><small>per kilogram</small></span></div><div class="price-value">Rp 9.000</div><div class="price-change up">↑ 3,4% <span style="color:#9aa59d;font-weight:400">dari kemarin</span></div></article>
-          </div>
+          <div class="section-heading"><div><h2>Informasi Harga Komoditas</h2><p>Harga komoditas yang tercatat di database koperasi.</p></div><div class="heading-actions"><button class="text-link admin-only" id="editPricesButton" type="button" hidden>Ubah harga</button><button class="text-link" type="button" data-toast="Harga komoditas yang tercatat di database koperasi.">Semua harga →</button></div></div>
+          <div class="price-grid" data-searchable aria-live="polite"><p class="price-empty-state">Memuat harga komoditas...</p></div>
         </section>
 
         <section id="panen">
@@ -371,22 +366,22 @@
         </section>
 
         <section id="laporan">
-          <div class="section-heading"><div><h2>Laporan Koperasi</h2><p>Ikhtisar keuangan dan operasional periode Juni 2025.</p></div><button class="text-link" id="downloadReport">Unduh laporan ↓</button></div>
+          <div class="section-heading"><div><h2>Laporan Koperasi</h2><p>Ikhtisar keuangan dan operasional periode <span id="reportPeriod">ini</span>.</p><p id="reportDataStatus" role="status" hidden></p></div><button class="text-link" id="downloadReport">Unduh laporan ↓</button></div>
           <div class="two-col">
             <article class="panel">
-              <div class="panel-head"><div><h3>Ikhtisar keuangan</h3><p>Rekapitulasi bulan berjalan</p></div><span class="status good">Juni 2025</span></div>
+              <div class="panel-head"><div><h3>Ikhtisar keuangan</h3><p>Rekapitulasi bulan berjalan</p></div><span class="status good" id="reportPeriodBadge">Periode ini</span></div>
               <div class="summary-list">
-                <div class="summary-line"><span>Total penjualan</span><strong>Rp 86.450.000</strong></div>
-                <div class="summary-line"><span>Pembayaran ke anggota</span><strong>Rp 68.720.000</strong></div>
-                <div class="summary-line"><span>Biaya operasional</span><strong>Rp 8.250.000</strong></div>
-                <div class="summary-line"><span>Sisa hasil usaha sementara</span><strong style="color:#4b9660">Rp 9.480.000</strong></div>
+                <div class="summary-line"><span>Total penjualan</span><strong data-report-field="sales">—</strong></div>
+                <div class="summary-line"><span>Pembayaran ke anggota</span><strong data-report-field="payments">Belum tersedia</strong></div>
+                <div class="summary-line"><span>Biaya operasional</span><strong data-report-field="costs">Belum tersedia</strong></div>
+                <div class="summary-line"><span>Sisa hasil usaha sementara</span><strong data-report-field="shu">Belum tersedia</strong></div>
               </div>
             </article>
             <article class="panel">
-              <div class="report-highlight"><small>Volume panen terserap</small><strong>18.640 kg</strong><span>↑ 8,4% dibanding Mei 2025</span></div>
+              <div class="report-highlight"><small>Volume panen periode ini</small><strong data-report-field="harvest">—</strong><span id="reportHarvestComparison">Perbandingan periode belum tersedia</span></div>
               <div class="summary-list" style="margin-top:14px">
-                <div class="summary-line"><span>Transaksi berhasil</span><strong>42 transaksi</strong></div>
-                <div class="summary-line"><span>Anggota aktif menyetor</span><strong>176 anggota</strong></div>
+                <div class="summary-line"><span>Transaksi periode ini</span><strong data-report-field="transactions">—</strong></div>
+                <div class="summary-line"><span>Anggota aktif menyetor</span><strong data-report-field="active-members">Belum tersedia</strong></div>
               </div>
             </article>
           </div>
@@ -394,11 +389,7 @@
 
         <section id="distribusi">
           <div class="section-heading"><div><h2>Distribusi Pupuk & Pestisida Alami</h2><p>Saprotan yang lebih ramah lingkungan, terdata dan siap didistribusikan.</p></div><button class="text-link admin-only" type="button" data-open-modal="distribusi" hidden>+ Catat distribusi</button></div>
-          <div class="supply-grid" data-searchable>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art"><img src="<?= base_url('images/agrohub-achievement-harvest.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pupuk Kompos Organik</strong><p>Kompos fermentasi alami, membantu memperbaiki struktur tanah.</p><div class="stock-row"><span>Stok tersedia</span><strong>86 karung</strong></div><div class="stock-track"><span style="width:72%"></span></div></div></div></article>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art supply-art-gold"><img src="<?= base_url('images/agrohub-jagung.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pupuk Hayati Cair</strong><p>Mikroorganisme baik untuk mendukung pertumbuhan tanaman.</p><div class="stock-row"><span>Stok tersedia</span><strong>42 botol</strong></div><div class="stock-track"><span style="width:48%"></span></div></div></div></article>
-            <article class="supply-tile"><div class="supply-card"><div class="supply-art supply-art-soft"><img src="<?= base_url('images/agrohub-wortel.jpg') ?>" alt="" loading="lazy"></div><div class="supply-copy"><strong>Pestisida Nabati</strong><p>Ekstrak tumbuhan, pilihan pengendalian hama yang tidak beracun.</p><div class="stock-row"><span>Stok tersedia</span><strong>28 botol</strong></div><div class="stock-track"><span style="width:33%"></span></div></div></div></article>
-          </div>
+          <div class="supply-grid" data-searchable aria-live="polite"><p class="supply-empty-state">Memuat data persediaan...</p></div>
           <div class="panel data-panel" style="margin-top:14px"><div class="table-wrap"><table data-searchable>
             <thead><tr><th>Tanggal</th><th>Nama anggota</th><th>Produk saprotan</th><th>Jumlah</th><th>Status distribusi</th></tr></thead>
             <tbody>
@@ -417,7 +408,7 @@
           <div class="aid-info-grid">
             <article class="aid-qualification panel"><span class="eyebrow">INFORMASI KUALIFIKASI</span><h3>Siapkan informasi berikut</h3><p>Kualifikasi ini menjadi bahan pertimbangan admin, bukan keputusan otomatis.</p>
               <ul><li><span>✓</span> Petani aktif dan memiliki lahan garapan.</li><li><span>✓</span> Terdaftar sebagai anggota atau kelompok tani.</li><li><span>✓</span> Lokasi lahan dan komoditas dapat diverifikasi.</li><li><span>✓</span> Riwayat penerimaan bantuan musim ini dinyatakan dengan jujur.</li><li><span>✓</span> Permohonan disertai foto KTP untuk pemeriksaan admin.</li></ul>
-              <div class="aid-privacy">Mode demo: jangan unggah KTP atau data pribadi asli. Rincian permohonan tersimpan di browser ini; foto KTP hanya di memori sementara dan tidak dikirim ke server.</div>
+              <div class="aid-privacy">Mode demo: jangan gunakan KTP atau data pribadi asli. Rincian permohonan disimpan di database; foto KTP hanya dipratinjau sementara di browser dan tidak dikirim ke server.</div>
             </article>
             <div class="aid-form-column">
               <div class="aid-guest panel" id="fertilizerGuestNotice" hidden><div class="aid-lock"><svg><use href="#i-box"/></svg></div><h3>Masuk sebagai petani untuk mengajukan</h3><p>Pengajuan bantuan tersedia untuk akun petani yang sudah masuk.</p><button class="primary-button" type="button" data-open-auth="login">Masuk / daftar sebagai petani</button></div>
@@ -436,7 +427,7 @@
                   <div class="form-field"><label for="aidFertilizer">Jenis pupuk alami yang diajukan</label><select id="aidFertilizer" name="fertilizer" required><option value="">Pilih pupuk</option><option>Pupuk kompos organik</option><option>Pupuk hayati cair</option></select></div>
                   <div class="form-field"><label for="aidQuantity">Jumlah yang dibutuhkan (karung / paket)</label><input id="aidQuantity" name="quantity" type="number" min="1" step="1" required placeholder="Jumlah pengajuan"></div>
                   <div class="form-field aid-field-wide"><label for="aidReason">Alasan / kebutuhan bantuan</label><textarea id="aidReason" name="reason" rows="3" maxlength="400" required placeholder="Ceritakan kebutuhan pupuk untuk lahan Anda"></textarea></div>
-                  <div class="form-field aid-field-wide"><label for="aidKtp">Foto KTP (wajib, JPG/PNG, maks. 5 MB)</label><input id="aidKtp" name="ktp" type="file" accept="image/jpeg,image/png" required><small class="field-help">Foto tidak disimpan setelah sesi browser ditutup; admin harus memeriksa pengajuan pada perangkat/sesi yang sama.</small><div class="aid-upload-preview" id="aidUploadPreview" hidden><img id="aidUploadImage" alt="Pratinjau foto KTP yang dipilih"><span>Foto siap dilampirkan untuk tinjauan admin</span></div></div>
+                  <div class="form-field aid-field-wide"><label for="aidKtp">Foto KTP (wajib, JPG/PNG, maks. 5 MB)</label><input id="aidKtp" name="ktp" type="file" accept="image/jpeg,image/png" required><small class="field-help">Foto hanya berada di memori browser; admin perlu meninjau pada perangkat dan sesi browser yang sama sebelum sesi berakhir.</small><div class="aid-upload-preview" id="aidUploadPreview" hidden><img id="aidUploadImage" alt="Pratinjau foto KTP yang dipilih"><span>Pratinjau sementara untuk sesi browser ini</span></div></div>
                 </div>
                 <label class="aid-consent"><input id="aidConsent" type="checkbox" required><span>Saya menyatakan data permohonan benar dan menyetujui pemeriksaan foto KTP oleh admin koperasi.</span></label>
                 <p class="auth-error" id="aidError" role="alert"></p>
@@ -484,7 +475,7 @@
             </div>
           </div>
         </section>
-        <footer class="footer">© 2025 AGROHUB · Tumbuh bersama, panen lebih sejahtera.</footer>
+        <footer class="footer">© <?= date('Y') ?> AGROHUB · Tumbuh bersama, panen lebih sejahtera.</footer>
       </div>
     </main>
   </div>
@@ -542,7 +533,7 @@
   <div class="modal-backdrop" id="priceModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
     <form class="modal" id="priceForm">
       <div class="modal-head"><div><h3 id="priceModalTitle">Ubah harga komoditas</h3><p>Harga baru langsung diperbarui pada informasi pasar.</p></div><button class="close-button" id="closePriceModal" type="button" aria-label="Tutup"><svg width="15" height="15"><use href="#i-close"/></svg></button></div>
-      <div class="form-field"><label for="priceCrop">Komoditas</label><select id="priceCrop" required><option>Cabai Merah</option><option>Tomat</option><option>Jagung Manis</option><option>Sayur Pakcoy</option></select></div>
+      <div class="form-field"><label for="priceCrop">Komoditas</label><select id="priceCrop" required><option value="">Memuat data komoditas...</option></select></div>
       <div class="form-field"><label for="priceAmount">Harga baru (rupiah per kilogram)</label><input id="priceAmount" type="number" min="1" step="100" required placeholder="Contoh: 38500"></div>
       <div class="modal-actions"><button class="secondary-button" id="cancelPriceModal" type="button">Batal</button><button class="primary-button" type="submit">Simpan harga</button></div>
     </form>
