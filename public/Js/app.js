@@ -25,6 +25,9 @@
   let reviewingAidId = null;
   let currentUser = null;
   let remoteDatabaseData = [];
+  let remoteAidApplications = null;
+  const priceAmountField = document.getElementById("priceAmount");
+  if (priceAmountField) priceAmountField.step = "1";
   const homeHeroSlides = Array.from(document.querySelectorAll("#homeHero .hero-slide"));
   const homeHeroIndicators = Array.from(document.querySelectorAll("#homeHero .hero-slide-indicators span"));
   let activeHeroSlide = 0;
@@ -56,7 +59,17 @@
   }
 
   function getAidApplications() {
-    return readStored(aidStorageKey, []);
+    return remoteAidApplications || readStored(aidStorageKey, []);
+  }
+
+  async function loadAidApplicationsFromDatabase() {
+    try {
+      const response = await fetch("/pengajuan-pupuk", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") return;
+      remoteAidApplications = (result.data || []).map(function (item) { return { id: "BANTUAN-" + item.id_pengajuan, idPetani: item.id_petani, idProduk: item.id_produk, date: item.tanggal_pengajuan, name: item.nama_petani || "Pemohon", email: "", city: "", crop: item.komoditas_tanam, fertilizer: item.nama_produk || "Produk", quantity: item.jumlah_diajukan, landSize: item.luas_lahan, reason: item.alasan, status: item.status === "Menunggu" ? "Menunggu konfirmasi" : (item.status || "Menunggu konfirmasi"), adminNote: item.catatan_admin || "" }; });
+      renderAidApplications();
+    } catch (error) { console.error("Gagal memuat pengajuan database", error); }
   }
 
   function statusClass(status) {
@@ -190,7 +203,7 @@
     });
     const image = document.getElementById("aidReviewImage");
     const preview = document.getElementById("aidKtpPreview");
-    const imageUrl = ktpDocuments.get(applicationId);
+    const imageUrl = ktpDocuments.get(applicationId) || (String(applicationId).startsWith("BANTUAN-") ? "/pengajuan-pupuk/" + String(applicationId).replace("BANTUAN-", "") + "/dokumen" : null);
     preview.classList.toggle("has-image", Boolean(imageUrl));
     if (imageUrl) image.src = imageUrl;
     else image.removeAttribute("src");
@@ -205,7 +218,7 @@
     reviewingAidId = null;
   }
 
-  function decideAidApplication(status) {
+  async function decideAidApplication(status) {
     if (!canManage()) return;
     const error = document.getElementById("aidReviewError");
     const applications = getAidApplications();
@@ -217,12 +230,17 @@
     application.status = status;
     application.adminNote = document.getElementById("aidAdminNote").value.trim();
     application.reviewedAt = new Date().toISOString();
-    writeStored(aidStorageKey, applications);
+    try {
+      const response = await fetch("/pengajuan-pupuk/" + String(application.id).replace("BANTUAN-", ""), { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_petani: Number(application.idPetani), id_produk: Number(application.idProduk), luas_lahan: Number(application.landSize), komoditas_tanam: application.crop, jumlah_diajukan: Number(application.quantity), alasan: application.reason, status: status === "Disetujui" ? "Disetujui" : "Ditolak", catatan_admin: application.adminNote, tanggal_pengajuan: application.date }) });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") throw new Error(result.message || "Gagal memperbarui database.");
+    } catch (problem) { error.textContent = problem.message; return; }
     closeAidReview();
     const documentUrl = ktpDocuments.get(application.id);
     if (documentUrl) URL.revokeObjectURL(documentUrl);
     ktpDocuments.delete(application.id);
-    renderAidApplications();
+    remoteAidApplications = null;
+    await loadAidApplicationsFromDatabase();
     renderDatabase();
     showToast("Permohonan " + status.toLocaleLowerCase("id") + ".");
   }
@@ -340,6 +358,7 @@
 
     if (role === "admin") {
       loadMembers();
+      loadDashboardSummary();
     }
     showToast(role === "admin" ? "Selamat datang, Admin. Fitur pengelolaan aktif." : "Selamat datang di AGROHUB, " + name + ".");
   }
@@ -445,6 +464,7 @@ function setFormLabels() {
   document.getElementById("nameLabel").textContent = current[0];
   document.getElementById("detailLabel").textContent = current[1];
   document.getElementById("amountLabel").textContent = current[2];
+  document.getElementById("recordDetail").placeholder = type === "distribusi" ? "Contoh: Pupuk Kompos Organik" : (type === "penjualan" ? "Contoh: Jagung Manis" : "Contoh: Jagung manis");
 
   const farmerField = document.getElementById("farmerField");
   const harvestDateField = document.getElementById("harvestDateField");
@@ -698,14 +718,88 @@ function setFormLabels() {
     renderDatabase();
   }
 
+  async function loadPricesFromDatabase() {
+    const grid = document.querySelector("#harga .price-grid");
+    if (!grid) return;
+    try {
+      const response = await fetch("/harga-komoditas", { headers: { Accept: "application/json" } });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") return;
+      grid.replaceChildren();
+      (result.data || []).forEach(function (item) {
+        const name = item.nama_komoditas || item.komoditas || "Komoditas";
+        const card = document.createElement("article");
+        card.className = "price-card";
+        card.dataset.crop = name;
+        const cropIcons = { "cabai": "🌶️", "tomat": "🍅", "jagung": "🌽", "pakcoy": "🥬", "padi": "🌾" };
+        const icon = Object.keys(cropIcons).find(function (key) { return name.toLowerCase().includes(key); });
+        card.innerHTML = '<div class="price-title"><span class="crop-icon">' + (icon ? cropIcons[icon] : "🌱") + '</span><span><strong></strong><small>per kilogram</small></span></div><div class="price-value"></div><div class="price-change">Data database</div>';
+        card.querySelector("strong").textContent = name;
+        card.querySelector(".price-value").textContent = currency(item.harga || item.harga_per_kg || 0);
+        grid.appendChild(card);
+      });
+      renderDatabase();
+    } catch (error) { console.error("Gagal memuat harga database", error); }
+  }
+
+  async function loadProductsFromDatabase() {
+    const grid = document.querySelector("#distribusi .supply-grid");
+    if (!grid) return;
+    try {
+      const response = await fetch("/produk", { headers: { Accept: "application/json" } });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") return;
+      const fertilizerSelect = document.getElementById("aidFertilizer");
+      if (fertilizerSelect) {
+        fertilizerSelect.replaceChildren();
+        const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Pilih pupuk"; fertilizerSelect.appendChild(placeholder);
+        (result.data || []).forEach(function (item) { const option = document.createElement("option"); option.value = item.nama_produk; option.textContent = item.nama_produk; fertilizerSelect.appendChild(option); });
+      }
+      grid.replaceChildren();
+      (result.data || []).forEach(function (item) {
+        const tile = document.createElement("article"); tile.className = "supply-tile";
+        tile.innerHTML = '<div class="supply-card"><div class="supply-art">-</div><div class="supply-copy"><strong></strong><p></p><div class="stock-row"><span>Stok tersedia</span><strong></strong></div><div class="stock-track"><span></span></div></div></div>';
+        tile.querySelector(".supply-copy strong").textContent = item.nama_produk || "Produk saprotan";
+        tile.querySelector(".supply-copy p").textContent = item.keterangan || "Produk saprotan koperasi";
+        tile.querySelector(".stock-row strong").textContent = (item.stok || 0) + " unit";
+        const stock = Number(item.stok || 0); tile.querySelector(".stock-track span").style.width = Math.min(100, stock) + "%";
+        grid.appendChild(tile);
+      });
+      renderDatabase();
+    } catch (error) { console.error("Gagal memuat produk database", error); }
+  }
+
   async function loadDashboardSummary() {
     try {
-      const response = await fetch("/penjualan", { headers: { Accept: "application/json" } });
-      const result = await response.json();
-      const sales = result.data || [];
+      const responses = await Promise.all(["/petani/count", "/hasil-panen", "/penjualan", "/distribusi-saprotan"].map(function (url) { return fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (response) { return response.json(); }).catch(function () { return { data: [] }; }); }));
+      const members = Array.from({ length: Number(responses[0].total || 0) });
+      const harvests = responses[1].data || [];
+      const sales = responses[2].data || [];
+      const distributions = responses[3].data || [];
       const total = sales.reduce(function (sum, item) { return sum + Number(item.total_harga || 0); }, 0);
+      const memberPayments = total * 0.8;
+      const operationalCosts = total * 0.1;
+      const provisionalShu = total - memberPayments - operationalCosts;
+      const harvestTotal = harvests.reduce(function (sum, item) { return sum + Number(item.jumlah_kg || 0); }, 0);
+      const stats = document.querySelectorAll(".stats-grid .stat-number");
+      if (stats[0]) stats[0].textContent = members.length.toLocaleString("id-ID");
+      if (stats[1]) stats[1].textContent = (harvestTotal / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " ton";
+      if (stats[2]) stats[2].textContent = "Rp " + total.toLocaleString("id-ID");
+      if (stats[3]) stats[3].textContent = distributions.filter(function (item) { return !/selesai|tersalur/i.test(item.status || ""); }).length.toLocaleString("id-ID");
       const summary = document.querySelector("#laporan .summary-line strong");
       if (summary) summary.textContent = "Rp " + total.toLocaleString("id-ID");
+      document.querySelectorAll("#laporan .summary-line").forEach(function (line) {
+        const label = line.querySelector("span");
+        const value = line.querySelector("strong");
+        if (!label || !value) return;
+        if (label.textContent.includes("Transaksi berhasil")) value.textContent = sales.length.toLocaleString("id-ID") + " transaksi";
+        if (label.textContent.includes("Anggota aktif")) value.textContent = members.length.toLocaleString("id-ID") + " anggota";
+        if (label.textContent.includes("Pembayaran ke anggota")) value.textContent = "Rp " + memberPayments.toLocaleString("id-ID");
+        if (label.textContent.includes("Biaya operasional")) value.textContent = "Rp " + operationalCosts.toLocaleString("id-ID");
+        if (label.textContent.includes("Sisa hasil usaha")) value.textContent = "Rp " + provisionalShu.toLocaleString("id-ID");
+      });
+      const reportVolume = document.querySelector("#laporan .report-highlight strong");
+      if (reportVolume) reportVolume.textContent = harvestTotal.toLocaleString("id-ID") + " kg";
       const chartLine = document.querySelector("#overview .chart path[stroke=\"#5b9e68\"]");
       const chartArea = document.querySelector("#overview .chart path[fill=\"url(#areaFill)\"]");
       if (chartLine && sales.length) {
@@ -1383,7 +1477,7 @@ function openRecordModal(type) {
     document.getElementById("aidUploadPreview").hidden = true;
   }
 
-  function submitFertilizerApplication(event) {
+  async function submitFertilizerApplication(event) {
     event.preventDefault();
     const error = document.getElementById("aidError");
     error.textContent = "";
@@ -1416,9 +1510,22 @@ function openRecordModal(type) {
       adminNote: ""
     };
     try {
-      const applications = getAidApplications();
-      applications.push(application);
-      writeStored(aidStorageKey, applications);
+      const productsResponse = await fetch("/produk", { headers: { Accept: "application/json" } });
+      const products = await productsResponse.json();
+      const product = (products.data || []).find(function (item) { return String(item.nama_produk || "").toLowerCase().includes(application.fertilizer.toLowerCase().replace("pupuk ", "")); }) || (products.data || [])[0];
+      if (!product) throw new Error("Produk pupuk belum tersedia di database.");
+      const uploadData = new FormData();
+      uploadData.append("id_produk", product.id_produk);
+      uploadData.append("luas_lahan", application.landSize);
+      uploadData.append("komoditas_tanam", application.crop);
+      uploadData.append("jumlah_diajukan", application.quantity);
+      uploadData.append("alasan", application.reason);
+      uploadData.append("status", "Menunggu");
+      uploadData.append("tanggal_pengajuan", new Date().toISOString().slice(0, 10));
+      uploadData.append("dokumen_ktp", selectedKtpFile);
+      const response = await fetch("/pengajuan-pupuk", { method: "POST", headers: { Accept: "application/json" }, credentials: "same-origin", body: uploadData });
+      const result = await response.json();
+      if (!response.ok || result.status !== "success") throw new Error(result.message || "Gagal menyimpan pengajuan ke database.");
     } catch (problem) {
       error.textContent = "Permohonan tidak dapat disimpan: " + problem.message;
       return;
@@ -1432,7 +1539,7 @@ function openRecordModal(type) {
     document.getElementById("aidUploadImage").removeAttribute("src");
     document.getElementById("aidUploadPreview").hidden = true;
     renderAidApplications();
-    showToast("Permohonan terkirim dan menunggu konfirmasi admin.");
+    showToast("Permohonan terkirim dan tersimpan di database.");
   }
 
   document.querySelectorAll("[data-start]").forEach(function (button) {
@@ -1743,14 +1850,18 @@ document.getElementById("logoutButton").addEventListener("click", async function
     const card = document.querySelector('.price-card[data-crop="' + event.target.value + '"]');
     document.getElementById("priceAmount").value = prices[event.target.value] || Number(card.querySelector(".price-value").textContent.replace(/[^\d]/g, ""));
   });
-  document.getElementById("priceForm").addEventListener("submit", function (event) {
+  document.getElementById("priceForm").addEventListener("submit", async function (event) {
     event.preventDefault();
     if (!canManage()) return;
-    const prices = readStored(priceStorageKey, {});
-    prices[document.getElementById("priceCrop").value] = Number(document.getElementById("priceAmount").value);
-    writeStored(priceStorageKey, prices);
-    applyPrices();
-    renderDatabase();
+    const crop = document.getElementById("priceCrop").value;
+    const amount = Number(document.getElementById("priceAmount").value);
+    const response = await fetch("/harga-komoditas", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+    const result = await response.json();
+    const item = (result.data || []).find(function (row) { return String(row.nama_komoditas).toLowerCase() === crop.toLowerCase(); });
+    if (!item) { showToast("Komoditas belum tersedia di database."); return; }
+    const update = await fetch("/harga-komoditas/" + item.id_harga, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ nama_komoditas: item.nama_komoditas, harga_per_kg: amount, satuan: item.satuan || "kg", keterangan: item.keterangan || "" }) });
+    if (!update.ok) { showToast("Harga gagal diperbarui di database."); return; }
+    await loadPricesFromDatabase();
     priceModalBackdrop.classList.remove("open");
     showToast("Harga komoditas berhasil diperbarui.");
   });
@@ -1899,14 +2010,28 @@ document.getElementById("logoutButton").addEventListener("click", async function
     if (recordType.value === "penjualan" && !editingHarvestRow) {
         const buyer = document.getElementById("recordName").value.trim();
         const product = document.getElementById("recordDetail").value.trim();
-        const total = Number(document.getElementById("recordAmount").value.replace(/[^0-9]/g, ""));
-        if (!buyer || !product || !total) { showToast("Lengkapi pembeli, produk, dan total penjualan."); return; }
+        const quantityKg = Number(document.getElementById("recordAmount").value.replace(/[^0-9.,]/g, "").replace(/\./g, "").replace(",", "."));
+        if (!buyer || !product || !quantityKg) { showToast("Lengkapi pembeli, produk, dan jumlah kilogram."); return; }
         try {
+            const priceResponse = await fetch("/harga-komoditas", { headers: { Accept: "application/json" } });
+            const priceResult = await priceResponse.json();
+            const productName = product.toLowerCase().trim();
+            const priceItem = (priceResult.data || []).find(function (item) {
+              const databaseName = String(item.nama_komoditas || item.komoditas || "").toLowerCase().trim();
+              return databaseName === productName || databaseName.includes(productName) || productName.includes(databaseName);
+            });
+            const pricePerKg = Number(priceItem && (priceItem.harga || priceItem.harga_per_kg));
+            if (!pricePerKg) { showToast("Harga komoditas belum tersedia di database."); return; }
+            const total = quantityKg * pricePerKg;
             const harvestResponse = await fetch("/hasil-panen", { headers: { Accept: "application/json" }, credentials: "same-origin" });
             const harvestResult = await harvestResponse.json();
-            const harvest = (harvestResult.data || [])[0];
-            if (!harvest) { showToast("Tambahkan hasil panen terlebih dahulu sebelum mencatat penjualan."); return; }
-            const response = await fetch("/penjualan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(harvest.id_panen), tanggal_penjualan: new Date().toISOString().slice(0, 10), jumlah_kg: Number(harvest.jumlah_kg || 1), harga_per_kg: total / Number(harvest.jumlah_kg || 1), total_harga: total, status: "Selesai", keterangan: buyer + " - " + product }) });
+            const harvests = harvestResult.data || [];
+            const harvest = harvests.find(function (item) {
+              const harvestName = String(item.nama_komoditas || "").toLowerCase().trim();
+              return harvestName === productName || harvestName.includes(productName) || productName.includes(harvestName);
+            });
+            if (!harvest) { showToast("Hasil panen untuk komoditas " + product + " belum tersedia."); return; }
+            const response = await fetch("/penjualan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_panen: Number(harvest.id_panen), tanggal_penjualan: new Date().toISOString().slice(0, 10), jumlah_kg: quantityKg, harga_per_kg: pricePerKg, total_harga: total, status: "Selesai", keterangan: buyer + " - " + product }) });
             const result = await response.json();
             if (!response.ok || result.status !== "success") { showToast("Gagal menyimpan penjualan ke database."); return; }
             form.reset(); setFormLabels(); modalBackdrop.classList.remove("open");
@@ -1914,6 +2039,29 @@ document.getElementById("logoutButton").addEventListener("click", async function
             showToast("Penjualan berhasil disimpan ke database.");
         } catch (error) { console.error(error); showToast("Tidak dapat terhubung ke server."); }
         return;
+    }
+
+    if (recordType.value === "distribusi" && !editingHarvestRow) {
+      const recipient = document.getElementById("recordName").value.trim();
+      const productName = document.getElementById("recordDetail").value.trim();
+      const quantity = Number(document.getElementById("recordAmount").value.replace(/[^0-9]/g, ""));
+      if (!recipient || !productName || !quantity) { showToast("Lengkapi penerima, produk, dan jumlah distribusi."); return; }
+      try {
+        const [farmersResponse, productsResponse] = await Promise.all([fetch("/petani", { headers: { Accept: "application/json" }, credentials: "same-origin" }), fetch("/produk", { headers: { Accept: "application/json" } })]);
+        const farmers = await farmersResponse.json(); const products = await productsResponse.json();
+        const farmer = (farmers.data || []).find(function (item) { return String(item.nama_petani || "").toLowerCase().includes(recipient.toLowerCase()); });
+        const normalizedProduct = productName.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const product = (products.data || []).find(function (item) {
+          const databaseProduct = String(item.nama_produk || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          return databaseProduct.includes(normalizedProduct) || normalizedProduct.includes(databaseProduct) || databaseProduct.slice(0, 10) === normalizedProduct.slice(0, 10);
+        });
+        if (!farmer || !product) { showToast("Petani atau produk belum tersedia di database."); return; }
+        const response = await fetch("/distribusi-saprotan", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin", body: JSON.stringify({ id_petani: Number(farmer.id_petani), id_produk: Number(product.id_produk), jumlah: quantity, tanggal_distribusi: new Date().toISOString().slice(0, 10), status: "Menunggu", keterangan: "Dicatat melalui web" }) });
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") { showToast(result.message || "Gagal menyimpan distribusi."); return; }
+        form.reset(); setFormLabels(); modalBackdrop.classList.remove("open"); await loadSalesAndDistribution(); showToast("Distribusi berhasil disimpan ke database.");
+      } catch (error) { console.error(error); showToast("Tidak dapat terhubung ke server."); }
+      return;
     }
 
     // Proses lama untuk jenis data selain hasil panen
@@ -2052,6 +2200,9 @@ await loadHarvestRecords();
   migrateLocalSales();
   loadDashboardSummary();
   loadRecentActivities();
+  loadPricesFromDatabase();
+  loadProductsFromDatabase();
+  loadAidApplicationsFromDatabase();
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
