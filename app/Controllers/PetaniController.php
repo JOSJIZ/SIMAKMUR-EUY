@@ -45,6 +45,11 @@ class PetaniController extends ResourceController
         ]);
     }
 
+    public function count()
+    {
+        return $this->respond(['status' => 'success', 'total' => $this->petaniModel->countAllResults()]);
+    }
+
     // Menambahkan data petani
     public function store()
     {

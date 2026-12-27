@@ -1,0 +1,410 @@
+DEBUG - 2026-12-19 09:52:57 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-12-19 09:53:01 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjual...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjual...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:01 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: penjualan]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjualan`.*, `hasil_panen`.`nama_komoditas`, `petani`.`nama_petani`
+FROM `penjualan`
+JOIN `hasil_panen` ON `hasil_panen`.`id_panen` = `penjualan`.`id_panen`
+JOIN `petani` ON `petani`.`id_petani` = `hasil_panen`.`id_petani`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:06 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `distrib...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\DistribusiSaprotanController.php(24): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\DistribusiSaprotanController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\DistribusiSaprotanController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `distrib...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\DistribusiSaprotanController.php(24): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\DistribusiSaprotanController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\DistribusiSaprotanController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:06 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: distribusi-saprotan]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `distribusi_saprotan`.*, `petani`.`nama_petani`, `produk`.`nama_produk`
+FROM `distribusi_saprotan`
+JOIN `petani` ON `petani`.`id_petani` = `distribusi_saprotan`.`id_petani`
+JOIN `produk` ON `produk`.`id_produk` = `distribusi_saprotan`.`id_produk`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\DistribusiSaprotanController.php(24): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\DistribusiSaprotanController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\DistribusiSaprotanController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:10 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\HargaKomoditasController.php(20): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\HargaKomoditasController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HargaKomoditasController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\HargaKomoditasController.php(20): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\HargaKomoditasController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HargaKomoditasController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:10 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: harga-komoditas]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `harga_komoditas`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\HargaKomoditasController.php(20): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\HargaKomoditasController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HargaKomoditasController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:14 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `produk`...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\ProdukController.php(23): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\ProdukController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\ProdukController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `produk`...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\ProdukController.php(23): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\ProdukController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\ProdukController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:14 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: produk]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `produk`.*, `kategori`.`nama_kategori`
+FROM `produk`
+JOIN `kategori` ON `kategori`.`id_kategori` = `produk`.`id_kategori`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\ProdukController.php(23): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\ProdukController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\ProdukController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:18 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `pengaju...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PengajuanPupukController.php(24): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PengajuanPupukController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PengajuanPupukController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `pengaju...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PengajuanPupukController.php(24): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PengajuanPupukController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PengajuanPupukController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:18 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: pengajuan-pupuk]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `pengajuan_pupuk`.*, `petani`.`nama_petani`, `produk`.`nama_produk`
+FROM `pengajuan_pupuk`
+JOIN `petani` ON `petani`.`id_petani` = `pengajuan_pupuk`.`id_petani`
+JOIN `produk` ON `produk`.`id_produk` = `pengajuan_pupuk`.`id_produk`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\PengajuanPupukController.php(24): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\PengajuanPupukController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PengajuanPupukController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+DEBUG - 2026-12-19 09:53:18 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-12-19 09:53:22 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\app\Controllers\AktivitasController.php(21): CodeIgniter\Database\BaseConnection->query('SELECT tanggal,...')
+#4 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\AktivitasController->index()
+#5 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\AktivitasController))
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#7 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#8 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#9 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#10 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#11 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\app\Controllers\AktivitasController.php(21): CodeIgniter\Database\BaseConnection->query('SELECT tanggal,...')
+#3 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\AktivitasController->index()
+#4 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\AktivitasController))
+#5 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#6 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#7 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#8 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#9 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#10 {main}
+CRITICAL - 2026-12-19 09:53:22 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: aktivitas-terkini]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 APPPATH\Controllers\AktivitasController.php(21): CodeIgniter\Database\BaseConnection->query('SELECT tanggal, jenis, judul, rincian FROM (SELECT tanggal_panen AS tanggal, \'Panen dicatat\' AS jenis, nama_komoditas AS judul, CONCAT(jumlah_kg, \' kg\') AS rincian FROM hasil_panen UNION ALL SELECT tanggal_penjualan AS tanggal, \'Penjualan tercatat\' AS jenis, status AS judul, CONCAT(total_harga, \' rupiah\') AS rincian FROM penjualan UNION ALL SELECT tanggal_distribusi AS tanggal, \'Distribusi dicatat\' AS jenis, status AS judul, CONCAT(jumlah, \' unit\') AS rincian FROM distribusi_saprotan) aktivitas ORDER BY tanggal DESC LIMIT 10')
+ 3 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\AktivitasController->index()
+ 4 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\AktivitasController))
+ 5 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 6 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+ 7 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+ 8 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+ 9 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:27 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `hasil_p...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\HasilPanenController.php(23): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\HasilPanenController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HasilPanenController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `hasil_p...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\HasilPanenController.php(23): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\HasilPanenController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HasilPanenController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:27 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: hasil-panen]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `hasil_panen`.*, `petani`.`nama_petani`
+FROM `hasil_panen`
+JOIN `petani` ON `petani`.`id_petani` = `hasil_panen`.`id_petani`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\HasilPanenController.php(23): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\HasilPanenController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\HasilPanenController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')
+ERROR - 2026-12-19 09:53:32 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:218
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php(218): mysqli->real_connect('localhost', 'root', Object(SensitiveParameterValue), 'argohub', 3306, '', 0)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjual...', Array, false)
+#4 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+#9 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\xampp\htdocs\SIMAKMUR\system\Database\MySQLi\Connection.php:255
+Stack trace:
+#0 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\SIMAKMUR\system\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjual...', Array, false)
+#3 C:\xampp\htdocs\SIMAKMUR\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\SIMAKMUR\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\SIMAKMUR\app\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+#7 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+#8 C:\xampp\htdocs\SIMAKMUR\system\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(434): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\SIMAKMUR\system\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\SIMAKMUR\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\SIMAKMUR\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-12-19 09:53:32 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: penjualan]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1661): CodeIgniter\Database\BaseConnection->query('SELECT `penjualan`.*, `hasil_panen`.`nama_komoditas`, `petani`.`nama_petani`
+FROM `penjualan`
+JOIN `hasil_panen` ON `hasil_panen`.`id_panen` = `penjualan`.`id_panen`
+JOIN `petani` ON `petani`.`id_petani` = `hasil_panen`.`id_petani`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\PenjualanController.php(24): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(976): App\Controllers\PenjualanController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(522): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\PenjualanController))
+ 8 SYSTEMPATH\CodeIgniter.php(365): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(434): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(73): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\SIMAKMUR\\public\\index.php')

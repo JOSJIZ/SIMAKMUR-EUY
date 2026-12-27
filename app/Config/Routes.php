@@ -38,6 +38,7 @@ $routes->delete('distribusi-saprotan/(:num)', 'DistribusiSaprotanController::del
 $routes->get('pengajuan-pupuk', 'PengajuanPupukController::index');
 $routes->post('pengajuan-pupuk', 'PengajuanPupukController::store');
 $routes->put('pengajuan-pupuk/(:num)', 'PengajuanPupukController::update/$1');
+$routes->get('pengajuan-pupuk/(:num)/dokumen', 'PengajuanPupukController::document/$1');
 $routes->delete('pengajuan-pupuk/(:num)', 'PengajuanPupukController::delete/$1');
 
 // CRUD Produk
@@ -48,6 +49,7 @@ $routes->delete('produk/(:num)', 'ProdukController::delete/$1');
 
 // CRUD Petani
 $routes->get('petani', 'PetaniController::index');
+$routes->get('petani/count', 'PetaniController::count');
 $routes->post('petani', 'PetaniController::store');
 $routes->put('petani/(:num)', 'PetaniController::update/$1');
 $routes->delete('petani/(:num)', 'PetaniController::delete/$1');
@@ -65,6 +67,7 @@ $routes->post('login', 'AuthController::login');
 $routes->get('me', 'AuthController::me');
 $routes->post('logout', 'AuthController::logout');
 $routes->get('aktivitas-terkini', 'AktivitasController::index');
+$routes->get('laporan-ringkasan', 'LaporanController::summary');
 $routes->post('akun/nonaktifkan', 'AuthController::deactivateAccount');
 $routes->get('profile/me', 'AuthController::profile');
 $routes->put('profile/me', 'AuthController::updateProfile');
